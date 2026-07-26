@@ -1,0 +1,22 @@
+name: knowledge_assistant
+version: "1.0.0"
+config-version: 2
+
+# Which profile (in profiles.yml) to use for connections.
+profile: knowledge_assistant
+
+model-paths: ["models"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  knowledge_assistant:
+    # Staging models are ephemeral: they compile as CTEs inlined into the marts,
+    # so they create no database objects (avoids Iceberg view-support concerns)
+    # while still giving us a clean "rename/retype at the edge" layer.
+    staging:
+      +materialized: ephemeral
+    # Marts are the Gold layer: persisted Iceberg tables in the lakehouse.
+    marts:
+      +materialized: table
+      +file_format: iceberg

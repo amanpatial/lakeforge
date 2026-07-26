@@ -37,3 +37,9 @@ docker/volumes/
 
 # ---- Notebooks ----
 .ipynb_checkpoints/
+
+# ---- dbt (build artifacts + local state) ----
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml

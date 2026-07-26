@@ -9,6 +9,7 @@
 #     ./scripts/dev-setup.sh            # start core (Postgres + MinIO)
 #     ./scripts/dev-setup.sh airflow    # start core + Airflow (Phase 3, builds image)
 #     ./scripts/dev-setup.sh spark      # start core + Spark (Phase 4, builds image)
+#     ./scripts/dev-setup.sh dbt        # start core + Spark + Thrift Server + dbt (Phase 6)
 #     ./scripts/dev-setup.sh down       # stop everything (keep data)
 #     ./scripts/dev-setup.sh reset      # stop everything + delete all data volumes
 # =============================================================================
@@ -26,11 +27,13 @@ if [[ ! -f .env ]]; then
   cp .env.example .env
 fi
 
-# Airflow / Spark live in overlay files so the root compose stays readable.
+# Airflow / Spark / dbt live in overlay files so the root compose stays readable.
 AIRFLOW_FILES=(-f docker-compose.yml -f docker/airflow.yml)
 SPARK_FILES=(-f docker-compose.yml -f docker/spark.yml)
+# dbt needs the Spark image (Thrift Server) too, so it layers on the spark overlay.
+DBT_FILES=(-f docker-compose.yml -f docker/spark.yml -f docker/dbt.yml)
 # down/reset should tear down anything any command may have started.
-ALL_FILES=(-f docker-compose.yml -f docker/airflow.yml -f docker/spark.yml)
+ALL_FILES=(-f docker-compose.yml -f docker/airflow.yml -f docker/spark.yml -f docker/dbt.yml)
 
 CMD="${1:-up}"
 
@@ -84,6 +87,30 @@ case "${CMD}" in
     echo "  docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \\"
     echo "      /opt/app/spark/jobs/build_silver.py --ingest-date \$(date -u +%F)"
     ;;
+  dbt)
+    echo ">>> Building + starting core, Spark, the Spark Thrift Server, and dbt..."
+    docker compose "${DBT_FILES[@]}" up -d --build
+    echo ">>> Ensuring medallion + warehouse buckets exist..."
+    docker compose up createbuckets
+    echo ">>> Ensuring Iceberg catalog database exists..."
+    docker compose exec -T postgres sh -lc \
+      'createdb -U "$POSTGRES_USER" "${ICEBERG_CATALOG_DB:-iceberg}" 2>/dev/null \
+        && echo "  created ${ICEBERG_CATALOG_DB:-iceberg}" \
+        || echo "  ${ICEBERG_CATALOG_DB:-iceberg} already present"'
+    echo ">>> Ensuring Iceberg 'default' namespace exists (Spark sessions open there)..."
+    # Run from /tmp so spark-sql can create its Derby scratch metastore.
+    docker compose "${DBT_FILES[@]}" exec -T -w /tmp spark \
+      /opt/spark/bin/spark-sql -e "CREATE NAMESPACE IF NOT EXISTS lakehouse.default" \
+      >/dev/null 2>&1 && echo "  ok" || echo "  (will be created on first Silver build)"
+    echo ""
+    echo "Platform + Spark Thrift Server + dbt are up."
+    echo "  Thrift/HiveServer2 : localhost:10000"
+    echo ""
+    echo "Build the Gold models (Phase 6) once Silver exists:"
+    echo "  docker exec dp_dbt dbt build"
+    echo ""
+    echo "Note: the Thrift Server can take ~30-45s to accept connections on first boot."
+    ;;
   down)
     echo ">>> Stopping all services (data volumes preserved)..."
     docker compose "${ALL_FILES[@]}" down
@@ -94,7 +121,7 @@ case "${CMD}" in
     ;;
   *)
     echo "Unknown command: ${CMD}"
-    echo "Usage: $0 [up|airflow|spark|down|reset]"
+    echo "Usage: $0 [up|airflow|spark|dbt|down|reset]"
     exit 1
     ;;
 esac

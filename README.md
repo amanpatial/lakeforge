@@ -119,6 +119,10 @@ docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
 # 9. (Phase 5) Build the Silver layer as Iceberg tables (typed, ACID, time travel)
 docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
     /opt/app/spark/jobs/build_silver.py --ingest-date $(date -u +%F)
+
+# 10. (Phase 6) Build the Gold star schema with dbt (starts Thrift Server + dbt)
+./scripts/dev-setup.sh dbt
+docker exec dp_dbt dbt build
 ```
 
 Handy URLs once the stack is up:
@@ -127,6 +131,7 @@ Handy URLs once the stack is up:
 - PostgreSQL: `localhost:5432`
 - Airflow UI (after `dev-setup.sh airflow`): <http://localhost:8080> (admin / admin)
 - Spark application UI (while a job runs, after `dev-setup.sh spark`): <http://localhost:4040>
+- Spark Thrift Server / HiveServer2 (after `dev-setup.sh dbt`): `localhost:10000`
 
 Stop the stack (keep data): `./scripts/dev-setup.sh down`
 Wipe everything: `./scripts/dev-setup.sh reset`
@@ -164,7 +169,7 @@ Wipe everything: `./scripts/dev-setup.sh reset`
 | 3 | Airflow ETL orchestration | ✅ Complete |
 | 4 | Spark transformations & partitioning (Bronze) | ✅ Complete |
 | 5 | Apache Iceberg lakehouse (Silver) | ✅ Complete |
-| 6 | dbt business models (star schema) | ⬜ Planned |
+| 6 | dbt business models (Gold star schema) | ✅ Complete |
 | 7 | Kafka streaming ingestion | ⬜ Planned |
 | 8 | FastAPI search & analytics API | ⬜ Planned |
 | 9 | Analytics dashboards | ⬜ Planned |

@@ -47,6 +47,8 @@ services:
     volumes:
       - ./spark:/opt/app/spark:ro
       - ./src:/opt/app/src:ro
+      # Shared Spark defaults: Iceberg catalog + S3A wiring for every session.
+      - ./docker/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
     working_dir: /opt/app
     # Keep the container alive so we can exec spark-submit on demand.
     entrypoint: ["/bin/bash", "-c", "sleep infinity"]

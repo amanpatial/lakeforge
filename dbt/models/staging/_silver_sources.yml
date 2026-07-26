@@ -1,0 +1,14 @@
+version: 2
+
+# The Silver Iceberg tables (built by Spark in Phase 5) are dbt SOURCES: raw
+# inputs dbt reads but does not own. They live in the `silver` namespace of the
+# default (lakehouse) catalog.
+sources:
+  - name: silver
+    description: "Cleaned, typed Iceberg tables produced by the Spark Silver job."
+    schema: silver
+    tables:
+      - name: customers
+      - name: products
+      - name: orders
+      - name: order_items

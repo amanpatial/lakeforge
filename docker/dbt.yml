@@ -1,0 +1,66 @@
+# =============================================================================
+# Docker Compose OVERLAY: Spark Thrift Server + dbt (Phase 6)
+# =============================================================================
+# Combine with the root + spark overlays:
+#   docker compose -f docker-compose.yml -f docker/spark.yml -f docker/dbt.yml up -d --build
+# (the ./scripts/dev-setup.sh dbt command does this for you)
+#
+# Why a Thrift Server (and not dbt-spark's `session` method)?
+#   * dbt-spark's session method mishandles Iceberg on Spark 3.x:
+#     "SHOW TABLE EXTENDED is not supported for v2 tables" is thrown and NOT
+#     caught in session mode. The thrift method wraps that error and falls back
+#     to DESCRIBE, so it works cleanly with Iceberg.
+#   * The Thrift Server (HiveServer2 protocol) is also the standard way BI tools
+#     and dbt connect to a Spark SQL warehouse.
+# =============================================================================
+
+name: data-platform
+
+services:
+  # ---- Spark Thrift Server: a long-running Spark SQL endpoint (HiveServer2) ----
+  spark-thrift:
+    image: data-platform/spark:3.5.3 # built by the spark overlay
+    container_name: dp_spark_thrift
+    depends_on:
+      minio:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    environment:
+      PYTHONPATH: /opt/app/src
+    volumes:
+      - ./docker/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+    # Start the Thrift Server in the foreground (tail its log so the container
+    # stays alive and logs stream to `docker logs`).
+    entrypoint:
+      - /bin/bash
+      - -c
+      - >
+        /opt/spark/sbin/start-thriftserver.sh --master 'local[*]'
+        --hiveconf hive.server2.thrift.port=10000
+        --hiveconf hive.server2.thrift.bind.host=0.0.0.0
+        && sleep 8
+        && tail -F /opt/spark/logs/*ThriftServer*.out
+    ports:
+      - "10000:10000" # HiveServer2 (dbt / BI tools connect here)
+    networks:
+      - platform
+
+  # ---- dbt: builds the Gold models by issuing SQL to the Thrift Server ----
+  dbt:
+    build:
+      context: .
+      dockerfile: docker/dbt.Dockerfile
+    image: data-platform/dbt:1.x
+    container_name: dp_dbt
+    depends_on:
+      - spark-thrift
+    volumes:
+      - ./dbt:/opt/dbt
+    working_dir: /opt/dbt
+    networks:
+      - platform
+
+networks:
+  platform:
+    driver: bridge

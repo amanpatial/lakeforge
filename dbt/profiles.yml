@@ -1,0 +1,18 @@
+# dbt connection profile. Lives beside the project (DBT_PROFILES_DIR=/opt/dbt).
+#
+# We connect to the Spark Thrift Server over the HiveServer2 protocol. Because
+# spark.sql.defaultCatalog=lakehouse (see docker/spark-defaults.conf), the
+# `schema` below (gold) resolves inside the Iceberg 'lakehouse' catalog, and
+# sources in the `silver` schema resolve there too.
+knowledge_assistant:
+  target: dev
+  outputs:
+    dev:
+      type: spark
+      method: thrift
+      host: spark-thrift
+      port: 10000
+      schema: gold
+      threads: 1
+      connect_retries: 5
+      connect_timeout: 60

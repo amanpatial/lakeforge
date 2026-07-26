@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Customer dimension (one row per customer)."
+    columns:
+      - name: customer_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: email
+        data_tests: [not_null]
+
+  - name: dim_products
+    description: "Product dimension (one row per product)."
+    columns:
+      - name: product_id
+        description: "Primary key."
+        data_tests: [unique, not_null]
+      - name: sku
+        data_tests: [unique, not_null]
+
+  - name: fct_order_items
+    description: "Sales fact at order-line grain; FKs to the customer/product dims."
+    columns:
+      - name: order_item_id
+        description: "Primary key (line-item grain)."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: product_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: order_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["PLACED", "PAID", "SHIPPED", "DELIVERED", "CANCELLED"]
+
+  - name: fct_orders
+    description: "Sales fact at order grain (rolled up from line items)."
+    columns:
+      - name: order_id
+        description: "Primary key (order grain)."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
