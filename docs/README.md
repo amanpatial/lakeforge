@@ -22,4 +22,5 @@ step).
 **Operations:**
 
 - [RUNBOOK — recreate the full platform](RUNBOOK.md)
+- [Verification report (latest E2E results)](VERIFICATION-REPORT.md)
 - [Advanced roadmap (planning only)](ADVANCED-ROADMAP.md)

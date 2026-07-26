@@ -62,11 +62,18 @@ python -m data_platform.sources.seed
 **Verify:**
 
 ```bash
-docker exec dp_postgres psql -U platform -d platform -c "\dt"
-# Expect: customers, products, orders, order_items (+ row counts > 0)
+docker exec dp_postgres psql -U platform -d platform -c "\dt ecommerce.*"
+# Expect: customers, products, orders, order_items in the ecommerce schema
+
+docker exec dp_postgres psql -U platform -d platform -c \
+  "SELECT 'customers' t, count(*) FROM ecommerce.customers
+   UNION ALL SELECT 'products', count(*) FROM ecommerce.products
+   UNION ALL SELECT 'orders', count(*) FROM ecommerce.orders
+   UNION ALL SELECT 'order_items', count(*) FROM ecommerce.order_items;"
+# Expect: 500, 120, 2000, ~5857 rows
 ```
 
-**UI:** DBeaver → browse tables → `SELECT count(*) FROM customers;` → ~500 rows.
+**UI:** DBeaver → schema `ecommerce` → `SELECT count(*) FROM ecommerce.customers;` → 500 rows.
 
 ---
 
@@ -78,8 +85,8 @@ python -m data_platform.ingestion.extract_raw
 
 **Verify:**
 
-- MinIO console → bucket `raw` → folders `postgres/`, `rest_api/`, `files/`
-- Parquet/JSONL files present under today's partition
+- MinIO console → bucket `raw` → folders `postgres_ecommerce/`, `currency_api/`, `files/`, `github/`, `jira/`
+- JSONL/CSV/PDF files present under `ingest_date=YYYY-MM-DD/` partitions
 
 ---
 
@@ -95,9 +102,14 @@ Wait ~60s for the webserver, then:
 
 **Verify:**
 
-- DAG `extract_raw_daily` visible and unpaused
+- DAG `raw_ingestion` visible and unpaused
 - Trigger manually → all tasks green
 - MinIO `raw/` updated for the logical date
+
+```bash
+docker exec dp_airflow_scheduler airflow dags list | grep raw_ingestion
+docker exec dp_airflow_scheduler airflow dags list-runs -d raw_ingestion | head -5
+```
 
 ---
 
@@ -319,7 +331,7 @@ Each phase has a detailed lesson in `docs/`:
 | Phase | Doc |
 | --- | --- |
 | 0 | [phase-00-project-setup.md](phase-00-project-setup.md) |
-| 1 | [phase-01-postgres-sample-data.md](phase-01-postgres-sample-data.md) |
+| 1 | [phase-01-postgresql-sample-data.md](phase-01-postgresql-sample-data.md) |
 | 2 | [phase-02-minio-raw-data.md](phase-02-minio-raw-data.md) |
 | 3 | [phase-03-airflow-orchestration.md](phase-03-airflow-orchestration.md) |
 | 4 | [phase-04-spark-bronze.md](phase-04-spark-bronze.md) |
@@ -333,3 +345,5 @@ Each phase has a detailed lesson in `docs/`:
 Architecture diagrams: [`architecture/`](../architecture/)
 
 Advanced topics (planning only): [ADVANCED-ROADMAP.md](ADVANCED-ROADMAP.md)
+
+Latest full verification results: [VERIFICATION-REPORT.md](VERIFICATION-REPORT.md)

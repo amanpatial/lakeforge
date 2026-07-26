@@ -205,4 +205,5 @@ Each phase lesson lives in [`docs/`](docs/). Start with
 [`docs/phase-00-project-setup.md`](docs/phase-00-project-setup.md).
 
 For end-to-end recreation see [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
+For the latest verification results see [`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md).
 For advanced/production topics see [`docs/ADVANCED-ROADMAP.md`](docs/ADVANCED-ROADMAP.md).

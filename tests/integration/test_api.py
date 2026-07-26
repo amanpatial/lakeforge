@@ -54,3 +54,26 @@ def test_product_lookup_and_404():
     pid = body[0]["product_id"]
     status, one = _get(f"/products/{pid}")
     assert status == 200 and one["product_id"] == pid
+
+
+def test_ai_search_returns_policy_hit():
+    status, body = _get("/ai/search?q=return%20policy&top_k=3")
+    assert status == 200
+    assert isinstance(body, list) and len(body) > 0
+    assert body[0]["title"] == "Return & Refund Policy"
+    assert body[0]["score"] > 0.5
+
+
+def test_ai_ask_returns_grounded_answer():
+    status, body = _get("/ai/ask?q=what%20is%20the%20return%20policy")
+    assert status == 200
+    assert "30 days" in body["answer"]
+    assert body["generator"] in {"extractive", "ollama"}
+    assert "Return & Refund Policy" in body["sources"]
+
+
+def test_clickstream_recent_returns_events():
+    status, body = _get("/clickstream/recent?limit=5")
+    assert status == 200
+    assert isinstance(body, list) and len(body) > 0
+    assert {"event_id", "event_type", "session_id"} <= set(body[0])
