@@ -1,0 +1,154 @@
+# Enterprise Data Platform
+
+A local, production-grade **Modern Data Engineering Platform** that powers both
+analytics and AI. It is built incrementally, phase by phase, using the same
+technologies and patterns you would find in a real enterprise data team.
+
+The primary learning objective is **Data Engineering** (~80%). AI (~20%) is
+treated purely as a *consumer* of the platform.
+
+---
+
+## What we are building
+
+An end-to-end platform that can:
+
+- Ingest structured and unstructured enterprise data
+- Process data in batch and via streaming
+- Store data in a **Lakehouse** using the **medallion architecture** (Bronze / Silver / Gold)
+- Transform data into business models with dbt
+- Expose data for analytics (APIs + dashboards)
+- Expose data for AI (a simple RAG application)
+
+Everything runs **locally via Docker Compose**. No cloud services.
+
+---
+
+## Technology stack
+
+| Concern | Technology | Introduced in |
+| --- | --- | --- |
+| Language | Python | Phase 0 |
+| Operational DB / warehouse | PostgreSQL | Phase 0 / 1 |
+| Object storage (data lake) | MinIO (S3-compatible) | Phase 0 / 2 |
+| Orchestration | Apache Airflow | Phase 3 |
+| Distributed processing | Apache Spark (PySpark) | Phase 4 |
+| Lakehouse table format | Apache Iceberg | Phase 5 |
+| Transformation / modeling | dbt Core | Phase 6 |
+| Streaming | Apache Kafka | Phase 7 |
+| API | FastAPI | Phase 8 |
+| Analytics | Dashboards | Phase 9 |
+| AI | LlamaIndex + Qdrant + OpenAI (RAG) | Phase 10 |
+| Containerization | Docker + Docker Compose | Phase 0 |
+| Testing | pytest | Phase 0 |
+
+---
+
+## Architecture (target)
+
+```mermaid
+flowchart LR
+    subgraph sources [Data Sources]
+        postgres[(PostgreSQL)]
+        rest_api[REST APIs]
+        files[CSV / JSON / PDF]
+    end
+    subgraph ingestion [Ingestion]
+        airflow[Airflow]
+        kafka[Kafka]
+    end
+    minio[(MinIO / Raw)]
+    spark[Spark]
+    subgraph lake [Lakehouse - Iceberg]
+        bronze[(Bronze)]
+        silver[(Silver)]
+        gold[(Gold)]
+    end
+    dbt[dbt Core]
+    subgraph serving [Serving]
+        api[FastAPI]
+        dash[Dashboards]
+        rag[RAG]
+    end
+
+    postgres & rest_api & files --> airflow --> minio
+    kafka --> minio
+    minio --> spark --> bronze --> silver
+    silver --> dbt --> gold
+    gold --> api & dash & rag
+```
+
+See [`architecture/`](architecture/) for per-phase diagrams.
+
+---
+
+## Quickstart (Phase 0)
+
+Prerequisites: Docker, Docker Compose, Python 3.9+.
+
+```bash
+# 1. Create your local env file (once)
+cp .env.example .env
+
+# 2. Start PostgreSQL + MinIO and create the medallion buckets
+./scripts/dev-setup.sh up
+
+# 3. Install the Python package + dev tools
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+
+# 4. Run the tests
+pytest -m unit          # fast, no services required
+pytest -m integration   # requires the stack from step 2
+pytest                   # everything
+```
+
+Handy URLs once the stack is up:
+
+- MinIO console: <http://localhost:9001> (user/pass from `.env`)
+- PostgreSQL: `localhost:5432`
+
+Stop the stack (keep data): `./scripts/dev-setup.sh down`
+Wipe everything: `./scripts/dev-setup.sh reset`
+
+---
+
+## Repository layout
+
+| Folder | Purpose |
+| --- | --- |
+| [`docs/`](docs/) | Concept guides and per-phase lessons |
+| [`architecture/`](architecture/) | Architecture & data model diagrams |
+| [`src/data_platform/`](src/data_platform/) | Shared Python library (config, connections) |
+| [`airflow/`](airflow/) | DAGs and orchestration |
+| [`spark/`](spark/) | PySpark processing jobs |
+| [`dbt/`](dbt/) | dbt Core project (Gold models) |
+| [`api/`](api/) | FastAPI serving layer |
+| [`storage/`](storage/) | Object storage setup & policies |
+| [`kafka/`](kafka/) | Streaming producers/consumers |
+| [`tests/`](tests/) | Unit + integration tests |
+| [`docker/`](docker/) | Dockerfiles & compose overlays |
+| [`scripts/`](scripts/) | Setup & operational scripts |
+| [`notebooks/`](notebooks/) | Exploratory notebooks |
+| [`sample-data/`](sample-data/) | Generated sample datasets |
+
+---
+
+## Phases
+
+| Phase | Topic | Status |
+| --- | --- | --- |
+| 0 | Project setup: Docker, Git, structure, docs | ✅ Complete |
+| 1 | PostgreSQL sample data & generation | ⬜ Planned |
+| 2 | MinIO object storage & raw data | ⬜ Planned |
+| 3 | Airflow ETL orchestration | ⬜ Planned |
+| 4 | Spark transformations & partitioning | ⬜ Planned |
+| 5 | Apache Iceberg lakehouse | ⬜ Planned |
+| 6 | dbt business models (star schema) | ⬜ Planned |
+| 7 | Kafka streaming ingestion | ⬜ Planned |
+| 8 | FastAPI search & analytics API | ⬜ Planned |
+| 9 | Analytics dashboards | ⬜ Planned |
+| 10 | AI: embeddings, Qdrant, RAG | ⬜ Planned |
+
+Each phase lesson lives in [`docs/`](docs/). Start with
+[`docs/phase-00-project-setup.md`](docs/phase-00-project-setup.md).

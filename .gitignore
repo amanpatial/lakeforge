@@ -1,0 +1,39 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ---- Environment ----
+# We commit .env.example (a template) but never a real .env with secrets.
+.env
+*.env.local
+
+# ---- Data / artifacts ----
+# Generated sample data and local lakehouse artifacts should not be versioned.
+sample-data/generated/
+storage/data/
+*.duckdb
+*.parquet
+
+# ---- Docker volumes (if bind-mounted locally) ----
+docker/volumes/
+
+# ---- OS / editor ----
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# ---- Notebooks ----
+.ipynb_checkpoints/

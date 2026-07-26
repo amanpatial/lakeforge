@@ -1,0 +1,66 @@
+# =============================================================================
+# Enterprise Data Platform - Python project configuration
+# =============================================================================
+# We use a single "src layout" package (`data_platform`) that is shared across
+# Airflow DAGs, Spark jobs, the API, and tests. This avoids copy-pasting config
+# and connection helpers between components.
+#
+# WHY src/ layout: it forces you to install the package to import it, which
+# catches "works on my machine because of the cwd" packaging bugs early.
+# =============================================================================
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "data-platform"
+version = "0.1.0"
+description = "Local, production-grade Modern Data Engineering Platform (medallion architecture)."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    # Configuration & environment
+    "python-dotenv>=1.0.0",
+    "pydantic>=2.5.0",
+    "pydantic-settings>=2.1.0",
+    # PostgreSQL client
+    "psycopg2-binary>=2.9.9",
+    "sqlalchemy>=2.0.0",
+    # S3 / MinIO client
+    "boto3>=1.34.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-cov>=4.1.0",
+    "black>=24.0.0",
+    "ruff>=0.3.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+# `markers` documents our custom test categories so `pytest --strict-markers`
+# fails loudly on typos instead of silently skipping.
+addopts = "-ra -q --strict-markers"
+testpaths = ["tests"]
+markers = [
+    "integration: tests that require the Docker Compose stack to be running.",
+    "unit: fast, isolated tests with no external dependencies.",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py39"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+# A pragmatic default rule set: pyflakes (F), pycodestyle (E/W), isort (I),
+# bugbear (B), and pyupgrade (UP). Not overwhelming, catches real bugs.
+select = ["E", "W", "F", "I", "B", "UP"]
