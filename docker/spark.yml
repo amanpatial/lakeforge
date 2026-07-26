@@ -42,6 +42,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       ICEBERG_CATALOG_DB: ${ICEBERG_CATALOG_DB}
+      # ---- Kafka (Phase 7): the streaming job consumes from the INTERNAL listener ----
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP_INTERNAL:-kafka:29092}
+      KAFKA_TOPIC_CLICKSTREAM: ${KAFKA_TOPIC_CLICKSTREAM:-clickstream_events}
       # Make the shared library importable without pip-installing it.
       PYTHONPATH: /opt/app/src
     volumes:

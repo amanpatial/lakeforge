@@ -29,4 +29,21 @@ ADD --chmod=644 \
     https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar \
     /opt/spark/jars/
 
+# ---- Phase 7: Kafka source for Structured Streaming ----
+# spark-sql-kafka-0-10 is the connector; it needs kafka-clients (the version
+# Spark 3.5 ships), commons-pool2 (connection pooling), and the token provider.
+# All four MUST be present or you get ClassNotFound at stream start.
+ADD --chmod=644 \
+    https://repo1.maven.org/maven2/org/apache/spark/spark-sql-kafka-0-10_2.12/3.5.3/spark-sql-kafka-0-10_2.12-3.5.3.jar \
+    /opt/spark/jars/
+ADD --chmod=644 \
+    https://repo1.maven.org/maven2/org/apache/spark/spark-token-provider-kafka-0-10_2.12/3.5.3/spark-token-provider-kafka-0-10_2.12-3.5.3.jar \
+    /opt/spark/jars/
+ADD --chmod=644 \
+    https://repo1.maven.org/maven2/org/apache/kafka/kafka-clients/3.4.1/kafka-clients-3.4.1.jar \
+    /opt/spark/jars/
+ADD --chmod=644 \
+    https://repo1.maven.org/maven2/org/apache/commons/commons-pool2/2.11.1/commons-pool2-2.11.1.jar \
+    /opt/spark/jars/
+
 USER spark

@@ -42,6 +42,11 @@ dev = [
     "black>=24.0.0",
     "ruff>=0.3.0",
 ]
+# Kafka producer client (Phase 7). Pure-python, so it installs cleanly on the
+# host venv; the streaming CONSUMER is a Spark job (no client dep needed there).
+streaming = [
+    "kafka-python>=2.0.2",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

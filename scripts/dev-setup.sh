@@ -10,6 +10,7 @@
 #     ./scripts/dev-setup.sh airflow    # start core + Airflow (Phase 3, builds image)
 #     ./scripts/dev-setup.sh spark      # start core + Spark (Phase 4, builds image)
 #     ./scripts/dev-setup.sh dbt        # start core + Spark + Thrift Server + dbt (Phase 6)
+#     ./scripts/dev-setup.sh kafka      # start core + Spark + Kafka (Phase 7, builds image)
 #     ./scripts/dev-setup.sh down       # stop everything (keep data)
 #     ./scripts/dev-setup.sh reset      # stop everything + delete all data volumes
 # =============================================================================
@@ -32,8 +33,10 @@ AIRFLOW_FILES=(-f docker-compose.yml -f docker/airflow.yml)
 SPARK_FILES=(-f docker-compose.yml -f docker/spark.yml)
 # dbt needs the Spark image (Thrift Server) too, so it layers on the spark overlay.
 DBT_FILES=(-f docker-compose.yml -f docker/spark.yml -f docker/dbt.yml)
+# Kafka: broker + Spark (the streaming consumer runs in the spark container).
+KAFKA_FILES=(-f docker-compose.yml -f docker/spark.yml -f docker/kafka.yml)
 # down/reset should tear down anything any command may have started.
-ALL_FILES=(-f docker-compose.yml -f docker/airflow.yml -f docker/spark.yml -f docker/dbt.yml)
+ALL_FILES=(-f docker-compose.yml -f docker/airflow.yml -f docker/spark.yml -f docker/dbt.yml -f docker/kafka.yml)
 
 CMD="${1:-up}"
 
@@ -111,6 +114,29 @@ case "${CMD}" in
     echo ""
     echo "Note: the Thrift Server can take ~30-45s to accept connections on first boot."
     ;;
+  kafka)
+    echo ">>> Building + starting core, Spark, and Kafka (KRaft)..."
+    docker compose "${KAFKA_FILES[@]}" up -d --build
+    echo ">>> Ensuring medallion + warehouse buckets exist..."
+    docker compose up createbuckets
+    echo ">>> Ensuring Iceberg catalog database exists..."
+    docker compose exec -T postgres sh -lc \
+      'createdb -U "$POSTGRES_USER" "${ICEBERG_CATALOG_DB:-iceberg}" 2>/dev/null \
+        && echo "  created ${ICEBERG_CATALOG_DB:-iceberg}" \
+        || echo "  ${ICEBERG_CATALOG_DB:-iceberg} already present"'
+    echo ""
+    echo "Platform + Spark + Kafka are up."
+    echo "  Kafka (host)     : localhost:9092"
+    echo "  Kafka (internal) : kafka:29092"
+    echo ""
+    echo "1) Produce clickstream events (host venv, needs the 'streaming' extra):"
+    echo "     python -m data_platform.streaming.producer --count 2000"
+    echo "2) Stream them into the Bronze Iceberg table:"
+    echo "     docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \\"
+    echo "         /opt/app/spark/jobs/stream_clickstream_bronze.py"
+    echo ""
+    echo "Note: the broker can take ~20-30s to report healthy on first boot."
+    ;;
   down)
     echo ">>> Stopping all services (data volumes preserved)..."
     docker compose "${ALL_FILES[@]}" down
@@ -121,7 +147,7 @@ case "${CMD}" in
     ;;
   *)
     echo "Unknown command: ${CMD}"
-    echo "Usage: $0 [up|airflow|spark|dbt|down|reset]"
+    echo "Usage: $0 [up|airflow|spark|dbt|kafka|down|reset]"
     exit 1
     ;;
 esac

@@ -1,0 +1,60 @@
+# =============================================================================
+# Docker Compose OVERLAY: Apache Kafka (Phase 7) - KRaft mode, single node.
+# =============================================================================
+# Combine with the root + spark overlays (the streaming CONSUMER is a Spark job):
+#   docker compose -f docker-compose.yml -f docker/spark.yml -f docker/kafka.yml up -d --build
+# (the ./scripts/dev-setup.sh kafka command does this for you)
+#
+# WHY KRaft (no ZooKeeper): modern Kafka (3.3+) runs its own consensus (KRaft),
+# so a single container is both broker AND controller. Fewer moving parts than
+# the old ZooKeeper topology - ideal for a lab.
+#
+# THE LISTENER PUZZLE (the #1 Kafka-in-Docker gotcha):
+#   Kafka clients first connect to a bootstrap server, then Kafka tells them the
+#   ADVERTISED address of the broker to actually use. That advertised address
+#   must be reachable BY THE CLIENT. We have two kinds of clients:
+#     * in-network (the Spark container) -> must use  kafka:29092
+#     * on the host (our Python producer) -> must use localhost:9092
+#   So we define TWO listeners with two advertised names. Using one address
+#   would break one of the two client types.
+# =============================================================================
+
+name: data-platform
+
+services:
+  kafka:
+    image: apache/kafka:3.8.1
+    container_name: dp_kafka
+    environment:
+      # ---- KRaft: this node is both broker and controller ----
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "INTERNAL"
+      # ---- Three listeners: internal (docker), external (host), controller ----
+      KAFKA_LISTENERS: "INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093"
+      KAFKA_ADVERTISED_LISTENERS: "INTERNAL://kafka:29092,EXTERNAL://localhost:9092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT"
+      # ---- Single-node replication (never do this in production) ----
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      # Auto-create topics on first produce (fine for a lab; explicit in prod).
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    ports:
+      - "9092:9092" # EXTERNAL listener for host clients (the Python producer)
+    healthcheck:
+      # The broker is ready once it answers an API request on the internal port.
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    networks:
+      - platform
+
+networks:
+  platform:
+    driver: bridge

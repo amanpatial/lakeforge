@@ -123,6 +123,12 @@ docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
 # 10. (Phase 6) Build the Gold star schema with dbt (starts Thrift Server + dbt)
 ./scripts/dev-setup.sh dbt
 docker exec dp_dbt dbt build
+
+# 11. (Phase 7) Stream a clickstream through Kafka into a Bronze Iceberg table
+./scripts/dev-setup.sh kafka
+python -m data_platform.streaming.producer --count 2000        # host venv: pip install -e ".[dev,streaming]"
+docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
+    /opt/app/spark/jobs/stream_clickstream_bronze.py
 ```
 
 Handy URLs once the stack is up:
@@ -132,6 +138,7 @@ Handy URLs once the stack is up:
 - Airflow UI (after `dev-setup.sh airflow`): <http://localhost:8080> (admin / admin)
 - Spark application UI (while a job runs, after `dev-setup.sh spark`): <http://localhost:4040>
 - Spark Thrift Server / HiveServer2 (after `dev-setup.sh dbt`): `localhost:10000`
+- Kafka broker (after `dev-setup.sh kafka`): `localhost:9092` (host) / `kafka:29092` (internal)
 
 Stop the stack (keep data): `./scripts/dev-setup.sh down`
 Wipe everything: `./scripts/dev-setup.sh reset`
@@ -170,7 +177,7 @@ Wipe everything: `./scripts/dev-setup.sh reset`
 | 4 | Spark transformations & partitioning (Bronze) | ✅ Complete |
 | 5 | Apache Iceberg lakehouse (Silver) | ✅ Complete |
 | 6 | dbt business models (Gold star schema) | ✅ Complete |
-| 7 | Kafka streaming ingestion | ⬜ Planned |
+| 7 | Apache Kafka streaming ingestion | ✅ Complete |
 | 8 | FastAPI search & analytics API | ⬜ Planned |
 | 9 | Analytics dashboards | ⬜ Planned |
 | 10 | AI: embeddings, Qdrant, RAG | ⬜ Planned |

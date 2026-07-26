@@ -47,6 +47,15 @@ class Settings(BaseSettings):
     # Iceberg warehouse root (holds Iceberg table data + metadata files).
     bucket_warehouse: str = "warehouse"
 
+    # ---- Iceberg catalog (Phase 5) ----
+    iceberg_catalog_db: str = "iceberg"
+
+    # ---- Kafka (Phase 7) ----
+    # host tools use the EXTERNAL listener; in-network services the INTERNAL one.
+    kafka_bootstrap_host: str = "localhost:9092"
+    kafka_bootstrap_internal: str = "kafka:29092"
+    kafka_topic_clickstream: str = "clickstream_events"
+
     @property
     def postgres_dsn(self) -> str:
         """SQLAlchemy-style connection string for PostgreSQL."""

@@ -14,5 +14,6 @@ step).
 - [Phase 4 — Spark: Building the Bronze Layer](phase-04-spark-bronze.md)
 - [Phase 5 — Apache Iceberg: the Silver Lakehouse Layer](phase-05-iceberg-silver.md)
 - [Phase 6 — dbt Core: the Gold Star Schema](phase-06-dbt-gold.md)
+- [Phase 7 — Apache Kafka: Streaming Ingestion](phase-07-kafka-streaming.md)
 
-Future phases (7–10) will add their lessons here as they are implemented.
+Future phases (8–10) will add their lessons here as they are implemented.

@@ -13,6 +13,7 @@ version control alongside the code.
 - [Phase 4 diagram](phase-04-diagram.md) — Spark node + build_bronze (raw -> Bronze).
 - [Phase 5 diagram](phase-05-diagram.md) — Iceberg catalog + build_silver (Bronze -> Silver).
 - [Phase 6 diagram](phase-06-diagram.md) — dbt + Thrift Server, Gold star schema (Silver -> Gold).
+- [Phase 7 diagram](phase-07-diagram.md) — Kafka + Spark Structured Streaming -> Bronze Iceberg.
 
 Each phase extends the architecture; new diagrams are added here as
 `phase-NN-diagram.md`.
