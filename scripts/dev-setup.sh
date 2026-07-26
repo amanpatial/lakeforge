@@ -12,6 +12,7 @@
 #     ./scripts/dev-setup.sh dbt        # start core + Spark + Thrift Server + dbt (Phase 6)
 #     ./scripts/dev-setup.sh kafka      # start core + Spark + Kafka (Phase 7, builds image)
 #     ./scripts/dev-setup.sh api        # start core + FastAPI serving layer (Phase 8)
+#     ./scripts/dev-setup.sh dashboard  # start core + API + Streamlit dashboard (Phase 9)
 #     ./scripts/dev-setup.sh down       # stop everything (keep data)
 #     ./scripts/dev-setup.sh reset      # stop everything + delete all data volumes
 # =============================================================================
@@ -38,8 +39,10 @@ DBT_FILES=(-f docker-compose.yml -f docker/spark.yml -f docker/dbt.yml)
 KAFKA_FILES=(-f docker-compose.yml -f docker/spark.yml -f docker/kafka.yml)
 # API: only needs core (reads Iceberg directly via PyIceberg, no Spark).
 API_FILES=(-f docker-compose.yml -f docker/api.yml)
+# Dashboard: the Streamlit UI consumes the API, so it layers on the api overlay.
+DASHBOARD_FILES=(-f docker-compose.yml -f docker/api.yml -f docker/dashboard.yml)
 # down/reset should tear down anything any command may have started.
-ALL_FILES=(-f docker-compose.yml -f docker/airflow.yml -f docker/spark.yml -f docker/dbt.yml -f docker/kafka.yml -f docker/api.yml)
+ALL_FILES=(-f docker-compose.yml -f docker/airflow.yml -f docker/spark.yml -f docker/dbt.yml -f docker/kafka.yml -f docker/api.yml -f docker/dashboard.yml)
 
 CMD="${1:-up}"
 
@@ -154,6 +157,16 @@ case "${CMD}" in
     echo "  Phase 6:  ./scripts/dev-setup.sh dbt && docker exec dp_dbt dbt build"
     echo "  Phase 7:  ./scripts/dev-setup.sh kafka  (+ produce + stream)"
     ;;
+  dashboard)
+    echo ">>> Building + starting core, the API, and the Streamlit dashboard..."
+    docker compose "${DASHBOARD_FILES[@]}" up -d --build
+    echo ">>> Ensuring medallion + warehouse buckets exist..."
+    docker compose up createbuckets
+    echo ""
+    echo "Platform + API + Dashboard are up."
+    echo "  Dashboard : http://localhost:8501"
+    echo "  API       : http://localhost:8000  (Swagger: /docs)"
+    ;;
   down)
     echo ">>> Stopping all services (data volumes preserved)..."
     docker compose "${ALL_FILES[@]}" down
@@ -164,7 +177,7 @@ case "${CMD}" in
     ;;
   *)
     echo "Unknown command: ${CMD}"
-    echo "Usage: $0 [up|airflow|spark|dbt|kafka|api|down|reset]"
+    echo "Usage: $0 [up|airflow|spark|dbt|kafka|api|dashboard|down|reset]"
     exit 1
     ;;
 esac

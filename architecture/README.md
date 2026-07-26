@@ -18,6 +18,7 @@ version control alongside the code.
 - [Phase 6 diagram](phase-06-diagram.md) — dbt + Thrift Server, Gold star schema (Silver -> Gold).
 - [Phase 7 diagram](phase-07-diagram.md) — Kafka + Spark Structured Streaming -> Bronze Iceberg.
 - [Phase 8 diagram](phase-08-diagram.md) — FastAPI serving layer (PyIceberg + DuckDB, no Spark).
+- [Phase 9 diagram](phase-09-diagram.md) — Streamlit dashboard consuming the API.
 - [Phase 8 diagram](phase-08-diagram.md) — FastAPI serving layer over the Iceberg lakehouse.
 
 Each phase extends the architecture; new diagrams are added here as

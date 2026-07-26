@@ -1,0 +1,32 @@
+# =============================================================================
+# Docker Compose OVERLAY: Streamlit dashboard (Phase 9)
+# =============================================================================
+# Combine with the root + api overlays (the dashboard consumes the API):
+#   docker compose -f docker-compose.yml -f docker/api.yml -f docker/dashboard.yml up -d --build
+# (the ./scripts/dev-setup.sh dashboard command does this for you)
+# =============================================================================
+
+name: data-platform
+
+services:
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/dashboard.Dockerfile
+    image: data-platform/dashboard:1.x
+    container_name: dp_dashboard
+    depends_on:
+      - api
+    environment:
+      # Reach the API by its compose service name on the shared network.
+      API_BASE_URL: http://api:8000
+    volumes:
+      - ./src:/opt/app/src:ro
+    ports:
+      - "8501:8501"
+    networks:
+      - platform
+
+networks:
+  platform:
+    driver: bridge

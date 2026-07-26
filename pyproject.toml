@@ -55,6 +55,13 @@ api = [
     "pyiceberg[pyarrow,sql-postgres]>=0.7.0",
     "duckdb>=0.10.0",
 ]
+# Analytics dashboard (Phase 9): a Streamlit app that consumes the API.
+dashboard = [
+    "streamlit>=1.33.0",
+    "plotly>=5.20.0",
+    "pandas>=2.0.0",
+    "requests>=2.31.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

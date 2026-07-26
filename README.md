@@ -133,6 +133,10 @@ docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
 # 12. (Phase 8) Serve the Gold marts + streaming Bronze via a REST API
 ./scripts/dev-setup.sh api
 curl http://localhost:8000/analytics/revenue-by-category    # or open http://localhost:8000/docs
+
+# 13. (Phase 9) Explore the data visually in a dashboard
+./scripts/dev-setup.sh dashboard
+open http://localhost:8501
 ```
 
 Handy URLs once the stack is up:
@@ -144,6 +148,7 @@ Handy URLs once the stack is up:
 - Spark Thrift Server / HiveServer2 (after `dev-setup.sh dbt`): `localhost:10000`
 - Kafka broker (after `dev-setup.sh kafka`): `localhost:9092` (host) / `kafka:29092` (internal)
 - Data API + Swagger UI (after `dev-setup.sh api`): <http://localhost:8000> / <http://localhost:8000/docs>
+- Analytics dashboard (after `dev-setup.sh dashboard`): <http://localhost:8501>
 
 Stop the stack (keep data): `./scripts/dev-setup.sh down`
 Wipe everything: `./scripts/dev-setup.sh reset`
@@ -184,7 +189,7 @@ Wipe everything: `./scripts/dev-setup.sh reset`
 | 6 | dbt business models (Gold star schema) | ✅ Complete |
 | 7 | Apache Kafka streaming ingestion | ✅ Complete |
 | 8 | FastAPI serving layer (analytics API) | ✅ Complete |
-| 9 | Analytics dashboards | ⬜ Planned |
+| 9 | Analytics dashboard (Streamlit) | ✅ Complete |
 | 10 | AI: embeddings, Qdrant, RAG | ⬜ Planned |
 
 Each phase lesson lives in [`docs/`](docs/). Start with

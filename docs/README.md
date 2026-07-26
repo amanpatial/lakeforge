@@ -16,5 +16,6 @@ step).
 - [Phase 6 — dbt Core: the Gold Star Schema](phase-06-dbt-gold.md)
 - [Phase 7 — Apache Kafka: Streaming Ingestion](phase-07-kafka-streaming.md)
 - [Phase 8 — FastAPI: the Serving Layer](phase-08-fastapi-serving.md)
+- [Phase 9 — Analytics Dashboard](phase-09-dashboard.md)
 
-Future phases (9–10) will add their lessons here as they are implemented.
+Future phase (10) will add its lesson here as it is implemented.
