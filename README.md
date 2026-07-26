@@ -110,6 +110,9 @@ docker info    # Docker daemon must respond
 pytest -m unit -q
 ```
 
+> **Moved or renamed the repo folder?** Delete `.venv` and rerun the block above.
+> Virtualenv scripts store absolute paths and break after a move (`bad interpreter`).
+
 ### Phase 0 — Core infrastructure
 
 ```bash
@@ -191,7 +194,7 @@ docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
 **Verify:**
 
 - MinIO → bucket `bronze` → partitioned Parquet under `postgres_ecommerce/`, `files/`
-- **Spark UI** (while job runs): http://localhost:4040
+- **Spark UI:** http://localhost:4040 — only live **while** `spark-submit` is running; open it in another tab *during* the job above. After the job exits, `:4040` goes blank (that is normal).
 
 ---
 

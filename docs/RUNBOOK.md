@@ -16,7 +16,7 @@ download).
 
 ```bash
 cd /path/to/your/projects
-git clone <your-repo-url> lakeforge   # or use your existing clone
+git clone https://github.com/amanpatial/lakeforge.git
 cd lakeforge
 
 cp .env.example .env

@@ -80,7 +80,7 @@ A weak foundation compounds: every later phase inherits its flaws.
 ## 6. Folder walkthrough
 
 ```
-knowledge-assitant/
+lakeforge/
 ├── docker-compose.yml        # postgres + minio + bucket bootstrap
 ├── pyproject.toml            # python deps, pytest, lint config
 ├── .env / .env.example       # externalized configuration
