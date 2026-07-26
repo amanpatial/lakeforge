@@ -18,14 +18,14 @@
 #     `platform` network - not localhost.
 # =============================================================================
 
-name: data-platform
+name: lakeforge
 
 services:
   spark:
     build:
       context: .
       dockerfile: docker/spark.Dockerfile
-    image: data-platform/spark:3.5.3
+    image: lakeforge/spark:3.5.3
     container_name: dp_spark
     environment:
       MINIO_ENDPOINT: minio:9000

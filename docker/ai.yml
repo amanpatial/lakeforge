@@ -9,7 +9,7 @@
 # search. The API embeds text with fastembed (local ONNX model) and queries here.
 # =============================================================================
 
-name: data-platform
+name: lakeforge
 
 services:
   qdrant:

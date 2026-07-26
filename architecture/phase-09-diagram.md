@@ -9,7 +9,7 @@ KPIs + charts in the browser.
 flowchart LR
     browser["browser\n:8501"]
 
-    subgraph project [Docker Compose project: data-platform / network: platform]
+    subgraph project [Docker Compose project: lakeforge / network: platform]
         subgraph dashstack [dashboard overlay - docker/dashboard.yml]
             dash["dashboard\n(Streamlit + Plotly)\n:8501"]
         end

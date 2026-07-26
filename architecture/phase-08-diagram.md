@@ -9,7 +9,7 @@ with **PyIceberg + DuckDB** — no Spark at query time.
 flowchart LR
     client["client / browser\n(curl, Swagger UI, apps)"]
 
-    subgraph project [Docker Compose project: data-platform / network: platform]
+    subgraph project [Docker Compose project: lakeforge / network: platform]
         subgraph apistack [api overlay - docker/api.yml]
             api["api (FastAPI + uvicorn)\nPyIceberg + DuckDB\n:8000"]
         end

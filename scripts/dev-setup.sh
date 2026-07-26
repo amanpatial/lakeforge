@@ -182,7 +182,8 @@ case "${CMD}" in
       echo "    Index build skipped/failed - run it after Gold exists: docker exec dp_api python -m data_platform.ai.indexer"
     echo ""
     echo "Platform + API + Qdrant are up."
-    echo "  API      : http://localhost:8000  (try /ai/ask?q=what is the return policy)"
+    echo "  RAG ask  : http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy"
+    echo "  API docs : http://localhost:8000/docs"
     echo "  Qdrant UI: http://localhost:6333/dashboard"
     ;;
   down)

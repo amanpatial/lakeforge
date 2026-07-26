@@ -54,7 +54,7 @@ def _land_files(**context) -> dict:
 
 
 default_args = {
-    "owner": "data-platform",
+    "owner": "lakeforge",
     # Retries + delay make ingestion resilient to transient source/network blips.
     "retries": 2,
     "retry_delay": timedelta(minutes=1),

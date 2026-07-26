@@ -1,8 +1,10 @@
-# Enterprise Data Platform
+# LakeForge
 
-A local, production-grade **Modern Data Engineering Platform** that powers both
+**LakeForge** is a local, production-grade **Modern Data Engineering Platform** that powers both
 analytics and AI. It is built incrementally, phase by phase, using the same
 technologies and patterns you would find in a real enterprise data team.
+
+> **Repo path:** `lakeforge` · **Python package:** `data_platform` (internal library name, unchanged)
 
 The primary learning objective is **Data Engineering** (~80%). AI (~20%) is
 treated purely as a *consumer* of the platform.
@@ -82,85 +84,275 @@ See [`architecture/`](architecture/) for per-phase diagrams.
 
 ---
 
-## Quickstart (Phase 0)
+## Prerequisites
 
-Prerequisites: Docker, Docker Compose, Python 3.9+.
+- Docker Desktop running
+- Python 3.9+
+- ~8 GB free RAM
+- Ports available: 5432, 8000, 8080, 8501, 9000, 9001, 9092, 6333
+
+---
+
+## Step-by-step build & verify (Phases 0–10)
+
+Copy-paste each phase in order. After every phase, run the **Verify** block before
+moving on. For more detail (troubleshooting, tear-down), see
+[`docs/RUNBOOK.md`](docs/RUNBOOK.md). Latest E2E results:
+[`docs/VERIFICATION-REPORT.md`](docs/VERIFICATION-REPORT.md).
+
+### Bootstrap (once)
 
 ```bash
-# 1. Create your local env file (once)
 cp .env.example .env
-
-# 2. Start PostgreSQL + MinIO and create the medallion buckets
-./scripts/dev-setup.sh up
-
-# 3. Install the Python package + dev tools
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
-
-# 4. Run the tests
-pytest -m unit          # fast, no services required
-pytest -m integration   # requires the stack from step 2
-pytest                   # everything
-
-# 5. (Phase 1) Load the e-commerce source data into PostgreSQL
-python -m data_platform.sources.seed
-
-# 6. (Phase 2) Extract sources and land them in the MinIO raw bucket
-python -m data_platform.ingestion.extract_raw
-
-# 7. (Phase 3) Or orchestrate the extraction with Airflow (builds + starts it)
-./scripts/dev-setup.sh airflow
-
-# 8. (Phase 4) Build the Bronze layer with Spark (reads raw, writes Parquet)
-./scripts/dev-setup.sh spark
-docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
-    /opt/app/spark/jobs/build_bronze.py --ingest-date $(date -u +%F)
-
-# 9. (Phase 5) Build the Silver layer as Iceberg tables (typed, ACID, time travel)
-docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
-    /opt/app/spark/jobs/build_silver.py --ingest-date $(date -u +%F)
-
-# 10. (Phase 6) Build the Gold star schema with dbt (starts Thrift Server + dbt)
-./scripts/dev-setup.sh dbt
-docker exec dp_dbt dbt build
-
-# 11. (Phase 7) Stream a clickstream through Kafka into a Bronze Iceberg table
-./scripts/dev-setup.sh kafka
-python -m data_platform.streaming.producer --count 2000        # host venv: pip install -e ".[dev,streaming]"
-docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
-    /opt/app/spark/jobs/stream_clickstream_bronze.py
-
-# 12. (Phase 8) Serve the Gold marts + streaming Bronze via a REST API
-./scripts/dev-setup.sh api
-curl http://localhost:8000/analytics/revenue-by-category    # or open http://localhost:8000/docs
-
-# 13. (Phase 9) Explore the data visually in a dashboard
-./scripts/dev-setup.sh dashboard
-open http://localhost:8501
-
-# 14. (Phase 10) Semantic search + RAG over products and knowledge base
-./scripts/dev-setup.sh ai
-curl "http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy"
-open http://localhost:6333/dashboard    # Qdrant vector DB UI
+pip install -e ".[dev,streaming,api]"
+docker info    # Docker daemon must respond
+pytest -m unit -q
 ```
 
-**Full recreate guide:** [`docs/RUNBOOK.md`](docs/RUNBOOK.md)
-**Advanced topics (planning only):** [`docs/ADVANCED-ROADMAP.md`](docs/ADVANCED-ROADMAP.md)
+### Phase 0 — Core infrastructure
 
-Handy URLs once the stack is up:
+```bash
+./scripts/dev-setup.sh up
+```
 
-- MinIO console: <http://localhost:9001> (user/pass from `.env`)
-- PostgreSQL: `localhost:5432`
-- Airflow UI (after `dev-setup.sh airflow`): <http://localhost:8080> (admin / admin)
-- Spark application UI (while a job runs, after `dev-setup.sh spark`): <http://localhost:4040>
-- Spark Thrift Server / HiveServer2 (after `dev-setup.sh dbt`): `localhost:10000`
-- Kafka broker (after `dev-setup.sh kafka`): `localhost:9092` (host) / `kafka:29092` (internal)
-- Data API + Swagger UI (after `dev-setup.sh api`): <http://localhost:8000> / <http://localhost:8000/docs>
-- Analytics dashboard (after `dev-setup.sh dashboard`): <http://localhost:8501>
-- Qdrant dashboard (after `dev-setup.sh ai`): <http://localhost:6333/dashboard>
+**Verify:**
 
-Stop the stack (keep data): `./scripts/dev-setup.sh down`
-Wipe everything: `./scripts/dev-setup.sh reset`
+| Check | Command / URL | Expected |
+| --- | --- | --- |
+| Postgres | `docker ps \| grep dp_postgres` | `healthy` |
+| MinIO | `docker ps \| grep dp_minio` | `healthy` |
+| Buckets | http://localhost:9001 (`minioadmin` / `minioadmin`) | `raw`, `bronze`, `silver`, `gold`, `warehouse` |
+
+---
+
+### Phase 1 — Source data (PostgreSQL)
+
+```bash
+python -m data_platform.sources.seed
+```
+
+**Verify:**
+
+```bash
+docker exec dp_postgres psql -U platform -d platform -c "\dt ecommerce.*"
+docker exec dp_postgres psql -U platform -d platform -c \
+  "SELECT 'customers' t, count(*) FROM ecommerce.customers
+   UNION ALL SELECT 'products', count(*) FROM ecommerce.products
+   UNION ALL SELECT 'orders', count(*) FROM ecommerce.orders
+   UNION ALL SELECT 'order_items', count(*) FROM ecommerce.order_items;"
+```
+
+Expected: **500 / 120 / 2000 / ~5857** rows (schema is `ecommerce`, not `public`).
+
+**UI:** DBeaver → `localhost:5432`, db `platform`, user `platform`, pass `platform_pass` → schema `ecommerce`.
+
+---
+
+### Phase 2 — Raw landing (MinIO)
+
+```bash
+python -m data_platform.ingestion.extract_raw
+```
+
+**Verify:** MinIO console http://localhost:9001 → bucket `raw` → folders
+`postgres_ecommerce/`, `currency_api/`, `files/`, `github/`, `jira/` with
+`ingest_date=YYYY-MM-DD/` partitions.
+
+---
+
+### Phase 3 — Airflow orchestration
+
+```bash
+./scripts/dev-setup.sh airflow
+# wait ~60s for the webserver
+```
+
+**Verify:**
+
+- **UI:** http://localhost:8080 — login `admin` / `admin`
+- DAG `raw_ingestion` visible and unpaused; trigger manually → all tasks green
+
+```bash
+docker exec dp_airflow_scheduler airflow dags list | grep raw_ingestion
+```
+
+---
+
+### Phase 4 — Bronze (Spark Parquet)
+
+```bash
+./scripts/dev-setup.sh spark
+export INGEST_DATE=$(date -u +%F)
+docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
+    /opt/app/spark/jobs/build_bronze.py --ingest-date "$INGEST_DATE"
+```
+
+**Verify:**
+
+- MinIO → bucket `bronze` → partitioned Parquet under `postgres_ecommerce/`, `files/`
+- **Spark UI** (while job runs): http://localhost:4040
+
+---
+
+### Phase 5 — Silver (Iceberg)
+
+First time only — create the Iceberg catalog database:
+
+```bash
+docker exec dp_postgres psql -U platform -d postgres -tc \
+  "SELECT 1 FROM pg_database WHERE datname='iceberg'" | grep -q 1 || \
+  docker exec dp_postgres psql -U platform -d postgres -c "CREATE DATABASE iceberg;"
+```
+
+Build Silver:
+
+```bash
+docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
+    /opt/app/spark/jobs/build_silver.py --ingest-date "$INGEST_DATE"
+```
+
+**Verify:**
+
+```bash
+docker exec -w /tmp dp_spark /opt/spark/bin/spark-sql -e \
+  "SHOW TABLES IN lakehouse.silver; SELECT count(*) FROM lakehouse.silver.orders;"
+```
+
+Expected: 4 Silver tables; **2000** orders. MinIO → `warehouse/silver/` (Iceberg `data/` + `metadata/`).
+
+---
+
+### Phase 6 — Gold (dbt star schema)
+
+```bash
+./scripts/dev-setup.sh dbt
+
+# First time only — namespaces the Thrift Server expects
+docker exec -w /tmp dp_spark /opt/spark/bin/spark-sql -e \
+  "CREATE NAMESPACE IF NOT EXISTS lakehouse.default; CREATE NAMESPACE IF NOT EXISTS lakehouse.gold;"
+
+docker exec dp_dbt dbt debug
+docker exec dp_dbt dbt build
+```
+
+**Verify:** 4 mart models built; **18/18 dbt tests PASS**. MinIO → `warehouse/gold/`.
+
+```bash
+docker exec dp_dbt dbt test
+```
+
+---
+
+### Phase 7 — Kafka streaming
+
+```bash
+./scripts/dev-setup.sh kafka
+python -m data_platform.streaming.producer --count 2000
+docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
+    /opt/app/spark/jobs/stream_clickstream_bronze.py
+```
+
+**Verify:**
+
+```bash
+docker exec -w /tmp dp_spark /opt/spark/bin/spark-sql -e \
+  "SELECT count(*) FROM lakehouse.bronze.clickstream_events;"
+```
+
+Expected: **~2000** rows.
+
+---
+
+### Phase 8 — Data API (FastAPI)
+
+```bash
+./scripts/dev-setup.sh api
+```
+
+**Verify:**
+
+```bash
+curl -s http://localhost:8000/health | python3 -m json.tool
+curl -s http://localhost:8000/analytics/revenue-by-category | python3 -m json.tool
+curl -s http://localhost:8000/analytics/funnel | python3 -m json.tool
+```
+
+**UI:** http://localhost:8000/docs (Swagger)
+
+Expected: `/health` → `"tables_reachable": true`; revenue returns 6 categories.
+
+---
+
+### Phase 9 — Analytics dashboard (Streamlit)
+
+```bash
+./scripts/dev-setup.sh dashboard
+```
+
+**Verify:**
+
+- **UI:** http://localhost:8501
+- KPI row, revenue chart, top products, clickstream funnel, recent events table all render
+
+```bash
+curl -s -o /dev/null -w "Streamlit: HTTP %{http_code}\n" http://localhost:8501/_stcore/health
+```
+
+Expected: **HTTP 200**.
+
+---
+
+### Phase 10 — AI / RAG (fastembed + Qdrant)
+
+```bash
+./scripts/dev-setup.sh ai
+# first run downloads BAAI/bge-small-en-v1.5 (~30s) and indexes 128 documents
+```
+
+**Verify:**
+
+```bash
+open "http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy"
+curl -s "http://localhost:8000/ai/search?q=return%20policy&top_k=3" | python3 -m json.tool
+curl -s "http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy" | python3 -m json.tool
+```
+
+**UI:**
+
+- RAG ask: http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy
+- Qdrant: http://localhost:6333/dashboard → collection `knowledge_base` (128 points)
+
+Expected: top search hit **"Return & Refund Policy"**; ask returns 30-day refund text.
+
+---
+
+### Final automated checks
+
+```bash
+pytest -q           # expect 64 passed, 1 skipped
+ruff check .
+docker exec dp_dbt dbt test   # 18/18 PASS
+```
+
+---
+
+## All UIs at a glance
+
+| Service | URL | Credentials |
+| --- | --- | --- |
+| MinIO console | http://localhost:9001 | `minioadmin` / `minioadmin` |
+| PostgreSQL (DBeaver) | `localhost:5432`, schema `ecommerce` | `platform` / `platform_pass` |
+| Airflow | http://localhost:8080 | `admin` / `admin` |
+| Spark UI (during jobs) | http://localhost:4040 | — |
+| Data API (Swagger) | http://localhost:8000/docs | — |
+| Analytics dashboard | http://localhost:8501 | — |
+| RAG ask (browser) | http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy | — |
+| Qdrant dashboard | http://localhost:6333/dashboard | — |
+
+**Tear down:** `./scripts/dev-setup.sh down` (keep data) · `./scripts/dev-setup.sh reset` (wipe volumes)
+
+**Docs:** [RUNBOOK](docs/RUNBOOK.md) · [Verification report](docs/VERIFICATION-REPORT.md) · [Advanced roadmap](docs/ADVANCED-ROADMAP.md) (planning only)
 
 ---
 

@@ -26,7 +26,7 @@ from data_platform.api.schemas import (
 )
 
 app = FastAPI(
-    title="Knowledge Assistant Data API",
+    title="LakeForge Data API",
     version="1.0.0",
     description=(
         "Serving layer over the Iceberg lakehouse. Reads Gold marts and streaming "

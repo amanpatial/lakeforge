@@ -40,6 +40,9 @@ open http://localhost:8000/docs        # interactive Swagger UI
 | `GET /analytics/top-products?limit=` | top products by revenue |
 | `GET /analytics/funnel` | clickstream event-type funnel |
 | `GET /clickstream/recent?limit=` | latest streaming events |
+| `POST /ai/index` | (re)build vector index (Phase 10) |
+| `GET /ai/search?q=` | semantic search over knowledge base |
+| `GET /ai/ask?q=` | RAG answer (try in browser: http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy) |
 
 ## Key idea
 

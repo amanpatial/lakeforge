@@ -7,7 +7,7 @@ The extraction logic is unchanged; Airflow schedules and runs it.
 
 ```mermaid
 flowchart TB
-    subgraph project [Docker Compose project: data-platform / network: platform]
+    subgraph project [Docker Compose project: lakeforge / network: platform]
         subgraph core [Core - root compose]
             pg[("postgres\n(source: ecommerce)")]
             minio[("minio\n(raw bucket)")]

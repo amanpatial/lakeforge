@@ -14,13 +14,13 @@
 #     minio) on the shared `platform` network - not localhost.
 # =============================================================================
 
-name: data-platform
+name: lakeforge
 
 x-airflow-common: &airflow-common
   build:
     context: .
     dockerfile: docker/airflow.Dockerfile
-  image: data-platform/airflow:2.10.5
+  image: lakeforge/airflow:2.10.5
   environment: &airflow-common-env
     AIRFLOW__CORE__EXECUTOR: LocalExecutor
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-postgres:5432/airflow

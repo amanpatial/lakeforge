@@ -39,7 +39,7 @@ flowchart LR
 flowchart TB
     browser["Browser / curl"]
 
-    subgraph project [Docker Compose: data-platform]
+    subgraph project [Docker Compose: lakeforge]
         api["api (FastAPI)\n:8000\n/ai/search, /ai/ask, /ai/index"]
         qdrant["qdrant\n:6333\n(dashboard UI)"]
         pg[("postgres\niceberg catalog")]
@@ -66,6 +66,7 @@ flowchart LR
 ## Verified
 
 - 128 documents indexed (8 KB + 120 products).
+- Browser: http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy
 - `/ai/search?q=return policy` → "Return & Refund Policy" (score 0.74).
 - `/ai/ask?q=what is the return policy` → grounded 30-day policy text.
 - Qdrant UI at `http://localhost:6333/dashboard`.

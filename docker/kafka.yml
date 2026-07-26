@@ -19,7 +19,7 @@
 #   would break one of the two client types.
 # =============================================================================
 
-name: data-platform
+name: lakeforge
 
 services:
   kafka:

@@ -1,4 +1,4 @@
-"""data_platform - shared library for the Enterprise Data Platform.
+"""data_platform - shared library for LakeForge.
 
 This package is intentionally small in Phase 0. It provides:
   - `config`: a single, typed source of truth for environment configuration.

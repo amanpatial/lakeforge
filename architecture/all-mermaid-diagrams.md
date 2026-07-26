@@ -1,4 +1,4 @@
-# All Mermaid Diagrams — Knowledge Assistant Data Platform
+# All Mermaid Diagrams — LakeForge
 
 A single reference file collecting every useful Mermaid diagram for the project.
 These diagrams are intended for documentation, onboarding, architecture reviews,
@@ -182,7 +182,7 @@ A timeline view of the phased build-out.
 
 ```mermaid
 gantt
-    title Enterprise Data Platform Build Phases
+    title LakeForge Build Phases
     dateFormat YYYY-MM-DD
     axisFormat %m/%y
 
@@ -521,7 +521,7 @@ Airflow schedules and runs the Extract → Store Raw pipeline.
 
 ```mermaid
 flowchart TB
-    subgraph project [Docker Compose project: data-platform]
+    subgraph project [Docker Compose project: lakeforge]
         subgraph core [Core]
             pg[(postgres
 source)]
@@ -668,7 +668,7 @@ dbt builds a star schema of Iceberg tables via a Spark Thrift Server.
 
 ```mermaid
 flowchart TB
-    subgraph project [Docker Compose project: data-platform]
+    subgraph project [Docker Compose project: lakeforge]
         subgraph core [Core]
             pg[(postgres
 + iceberg catalog DB)]
@@ -740,7 +740,7 @@ flowchart LR
 (host venv)
 data_platform.streaming.producer"]
 
-    subgraph project [Docker Compose project: data-platform]
+    subgraph project [Docker Compose project: lakeforge]
         subgraph kafkastack [Kafka Overlay]
             kafka["kafka (KRaft)
 EXTERNAL :9092

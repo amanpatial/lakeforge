@@ -16,8 +16,8 @@ download).
 
 ```bash
 cd /path/to/your/projects
-git clone <your-repo-url> knowledge-assistant   # or use your existing clone
-cd knowledge-assistant
+git clone <your-repo-url> lakeforge   # or use your existing clone
+cd lakeforge
 
 cp .env.example .env
 
@@ -250,12 +250,14 @@ curl -s "http://localhost:8000/clickstream/recent?limit=5" | python3 -m json.too
 
 **UI:**
 
+- RAG ask (browser): http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy
 - Swagger AI endpoints: http://localhost:8000/docs → `/ai/search`, `/ai/ask`
 - Qdrant dashboard: http://localhost:6333/dashboard → collection `knowledge_base`
 
 **Verify:**
 
 ```bash
+open "http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy"
 curl -s "http://localhost:8000/ai/search?q=return%20policy&top_k=3" | python3 -m json.tool
 curl -s "http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy" | python3 -m json.tool
 ```
@@ -295,6 +297,7 @@ ruff check .
 | Spark UI (during jobs) | http://localhost:4040 | — |
 | Data API (Swagger) | http://localhost:8000/docs | — |
 | Analytics dashboard | http://localhost:8501 | — |
+| RAG ask (browser) | http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy | — |
 | Qdrant dashboard | http://localhost:6333/dashboard | — |
 | PostgreSQL (DBeaver) | `localhost:5432` | `platform` / `platform_pass` |
 

@@ -4,7 +4,7 @@
 # spark.sql.defaultCatalog=lakehouse (see docker/spark-defaults.conf), the
 # `schema` below (gold) resolves inside the Iceberg 'lakehouse' catalog, and
 # sources in the `silver` schema resolve there too.
-knowledge_assistant:
+lakeforge:
   target: dev
   outputs:
     dev:

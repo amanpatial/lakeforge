@@ -6,14 +6,14 @@
 # (the ./scripts/dev-setup.sh dashboard command does this for you)
 # =============================================================================
 
-name: data-platform
+name: lakeforge
 
 services:
   dashboard:
     build:
       context: .
       dockerfile: docker/dashboard.Dockerfile
-    image: data-platform/dashboard:1.x
+    image: lakeforge/dashboard:1.x
     container_name: dp_dashboard
     depends_on:
       - api

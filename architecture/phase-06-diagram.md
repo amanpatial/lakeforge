@@ -7,7 +7,7 @@ layer as an Iceberg **star schema** from the Silver tables.
 
 ```mermaid
 flowchart TB
-    subgraph project [Docker Compose project: data-platform / network: platform]
+    subgraph project [Docker Compose project: lakeforge / network: platform]
         subgraph core [Core]
             pg[("postgres\n(+ iceberg catalog DB)")]
             minio[("minio\n warehouse bucket")]

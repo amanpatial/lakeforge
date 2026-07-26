@@ -10,14 +10,14 @@
 # their compose service names on the shared `platform` network.
 # =============================================================================
 
-name: data-platform
+name: lakeforge
 
 services:
   api:
     build:
       context: .
       dockerfile: docker/api.Dockerfile
-    image: data-platform/api:1.x
+    image: lakeforge/api:1.x
     container_name: dp_api
     depends_on:
       postgres:

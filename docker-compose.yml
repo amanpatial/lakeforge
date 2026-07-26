@@ -1,5 +1,5 @@
 # =============================================================================
-# Enterprise Data Platform - Root Docker Compose (Phase 0)
+# LakeForge - Root Docker Compose (Phase 0)
 # =============================================================================
 # This file starts the FOUNDATIONAL services of the platform:
 #   - postgres : operational source system + early warehouse
@@ -17,7 +17,7 @@
 #   * A single user-defined network lets services reach each other by name.
 # =============================================================================
 
-name: data-platform
+name: lakeforge
 
 services:
   # ---------------------------------------------------------------------------

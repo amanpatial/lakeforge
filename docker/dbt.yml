@@ -14,12 +14,12 @@
 #     and dbt connect to a Spark SQL warehouse.
 # =============================================================================
 
-name: data-platform
+name: lakeforge
 
 services:
   # ---- Spark Thrift Server: a long-running Spark SQL endpoint (HiveServer2) ----
   spark-thrift:
-    image: data-platform/spark:3.5.3 # built by the spark overlay
+    image: lakeforge/spark:3.5.3 # built by the spark overlay
     container_name: dp_spark_thrift
     depends_on:
       minio:
@@ -51,7 +51,7 @@ services:
     build:
       context: .
       dockerfile: docker/dbt.Dockerfile
-    image: data-platform/dbt:1.x
+    image: lakeforge/dbt:1.x
     container_name: dp_dbt
     depends_on:
       - spark-thrift

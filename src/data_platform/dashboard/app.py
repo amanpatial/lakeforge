@@ -18,7 +18,7 @@ import streamlit as st
 
 API_BASE_URL = os.environ.get("API_BASE_URL", "http://localhost:8000")
 
-st.set_page_config(page_title="Knowledge Assistant — Analytics", page_icon="📊", layout="wide")
+st.set_page_config(page_title="LakeForge — Analytics", page_icon="📊", layout="wide")
 
 
 @st.cache_data(ttl=30)
@@ -30,7 +30,7 @@ def api_get(path: str) -> list | dict:
 
 
 def main() -> None:
-    st.title("📊 Knowledge Assistant — Analytics Dashboard")
+    st.title("📊 LakeForge — Analytics Dashboard")
     st.caption(f"Reads the Gold marts + streaming Bronze via the Data API ({API_BASE_URL}).")
 
     # ---- Connectivity guard ------------------------------------------------ #

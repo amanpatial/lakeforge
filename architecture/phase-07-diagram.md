@@ -10,7 +10,7 @@ appends to a **Bronze Iceberg table** with an exactly-once checkpoint.
 flowchart LR
     prod["producer\n(host venv)\ndata_platform.streaming.producer"]
 
-    subgraph project [Docker Compose project: data-platform / network: platform]
+    subgraph project [Docker Compose project: lakeforge / network: platform]
         subgraph kafkastack [kafka overlay - docker/kafka.yml]
             kafka["kafka (KRaft)\nEXTERNAL :9092 (host)\nINTERNAL :29092 (net)"]
         end

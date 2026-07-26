@@ -104,6 +104,7 @@ docker compose -f docker-compose.yml -f docker/api.yml -f docker/ai.yml up -d --
 docker exec dp_api python -m data_platform.ai.indexer
 
 # Try it (browser or curl):
+open "http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy"
 open http://localhost:8000/docs          # Swagger — try /ai/search and /ai/ask
 open http://localhost:6333/dashboard     # Qdrant UI — browse the collection
 

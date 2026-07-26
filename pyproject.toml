@@ -1,5 +1,5 @@
 # =============================================================================
-# Enterprise Data Platform - Python project configuration
+# LakeForge - Python project configuration
 # =============================================================================
 # We use a single "src layout" package (`data_platform`) that is shared across
 # Airflow DAGs, Spark jobs, the API, and tests. This avoids copy-pasting config
@@ -14,9 +14,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "data-platform"
+name = "lakeforge"
 version = "0.1.0"
-description = "Local, production-grade Modern Data Engineering Platform (medallion architecture)."
+description = "LakeForge — local Modern Data Engineering Platform (medallion lakehouse)."
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = [
