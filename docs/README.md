@@ -12,5 +12,6 @@ step).
 - [Phase 2 — MinIO & Raw Data](phase-02-minio-raw-data.md)
 - [Phase 3 — Airflow Orchestration](phase-03-airflow-orchestration.md)
 - [Phase 4 — Spark: Building the Bronze Layer](phase-04-spark-bronze.md)
+- [Phase 5 — Apache Iceberg: the Silver Lakehouse Layer](phase-05-iceberg-silver.md)
 
-Future phases (5–10) will add their lessons here as they are implemented.
+Future phases (6–10) will add their lessons here as they are implemented.

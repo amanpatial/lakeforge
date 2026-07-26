@@ -115,6 +115,10 @@ python -m data_platform.ingestion.extract_raw
 ./scripts/dev-setup.sh spark
 docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
     /opt/app/spark/jobs/build_bronze.py --ingest-date $(date -u +%F)
+
+# 9. (Phase 5) Build the Silver layer as Iceberg tables (typed, ACID, time travel)
+docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
+    /opt/app/spark/jobs/build_silver.py --ingest-date $(date -u +%F)
 ```
 
 Handy URLs once the stack is up:
@@ -159,7 +163,7 @@ Wipe everything: `./scripts/dev-setup.sh reset`
 | 2 | MinIO object storage & raw data | ✅ Complete |
 | 3 | Airflow ETL orchestration | ✅ Complete |
 | 4 | Spark transformations & partitioning (Bronze) | ✅ Complete |
-| 5 | Apache Iceberg lakehouse | ⬜ Planned |
+| 5 | Apache Iceberg lakehouse (Silver) | ✅ Complete |
 | 6 | dbt business models (star schema) | ⬜ Planned |
 | 7 | Kafka streaming ingestion | ⬜ Planned |
 | 8 | FastAPI search & analytics API | ⬜ Planned |

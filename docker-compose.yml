@@ -90,6 +90,7 @@ services:
       BUCKET_BRONZE: ${BUCKET_BRONZE}
       BUCKET_SILVER: ${BUCKET_SILVER}
       BUCKET_GOLD: ${BUCKET_GOLD}
+      BUCKET_WAREHOUSE: ${BUCKET_WAREHOUSE}
     entrypoint: >
       /bin/sh -c "
       mc alias set local http://minio:9000 $${MINIO_ROOT_USER} $${MINIO_ROOT_PASSWORD};
@@ -97,6 +98,7 @@ services:
       mc mb --ignore-existing local/$${BUCKET_BRONZE};
       mc mb --ignore-existing local/$${BUCKET_SILVER};
       mc mb --ignore-existing local/$${BUCKET_GOLD};
+      mc mb --ignore-existing local/$${BUCKET_WAREHOUSE};
       echo 'Buckets ready:'; mc ls local;
       exit 0;
       "

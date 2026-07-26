@@ -11,6 +11,7 @@ version control alongside the code.
 - [Phase 2 diagram](phase-02-diagram.md) — Extract -> Store Raw into MinIO.
 - [Phase 3 diagram](phase-03-diagram.md) — Airflow services + raw_ingestion DAG.
 - [Phase 4 diagram](phase-04-diagram.md) — Spark node + build_bronze (raw -> Bronze).
+- [Phase 5 diagram](phase-05-diagram.md) — Iceberg catalog + build_silver (Bronze -> Silver).
 
 Each phase extends the architecture; new diagrams are added here as
 `phase-NN-diagram.md`.

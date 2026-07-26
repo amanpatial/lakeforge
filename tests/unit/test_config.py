@@ -31,4 +31,4 @@ def test_minio_url_has_http_scheme() -> None:
 
 def test_all_buckets_covers_every_medallion_layer() -> None:
     s = Settings()
-    assert s.all_buckets == ["raw", "bronze", "silver", "gold"]
+    assert s.all_buckets == ["raw", "bronze", "silver", "gold", "warehouse"]

@@ -12,7 +12,8 @@ tables arrive in later phases.)
 ```
 spark/
 └── jobs/
-    └── build_bronze.py    # raw JSONL/CSV -> Bronze Parquet (partitioned, audited)
+    ├── build_bronze.py    # raw JSONL/CSV -> Bronze Parquet (partitioned, audited)
+    └── build_silver.py    # Bronze Parquet -> Silver Iceberg tables (typed, ACID)
 ```
 
 Pure, testable helpers (URI layout + S3A config) live in the shared library at
@@ -28,6 +29,10 @@ single definition and can be unit-tested without Spark/Java.
 # Build the Bronze layer for a given raw ingest_date:
 docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
     /opt/app/spark/jobs/build_bronze.py --ingest-date $(date -u +%F)
+
+# Build the Silver layer as Iceberg tables (Phase 5):
+docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
+    /opt/app/spark/jobs/build_silver.py --ingest-date $(date -u +%F)
 
 # Inspect the output:
 docker exec dp_minio sh -c \
@@ -48,6 +53,6 @@ docker exec dp_minio sh -c \
 - **Lineage** — every Bronze row carries `_source`, `_ingest_date`,
   `_bronze_loaded_at`.
 
-See [`docs/phase-04-spark-bronze.md`](../docs/phase-04-spark-bronze.md) for the
-full lesson and [`architecture/phase-04-diagram.md`](../architecture/phase-04-diagram.md)
-for diagrams.
+See the lessons [`docs/phase-04-spark-bronze.md`](../docs/phase-04-spark-bronze.md)
+and [`docs/phase-05-iceberg-silver.md`](../docs/phase-05-iceberg-silver.md), plus the
+diagrams in [`architecture/`](../architecture/).

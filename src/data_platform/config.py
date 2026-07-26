@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     bucket_bronze: str = "bronze"
     bucket_silver: str = "silver"
     bucket_gold: str = "gold"
+    # Iceberg warehouse root (holds Iceberg table data + metadata files).
+    bucket_warehouse: str = "warehouse"
 
     @property
     def postgres_dsn(self) -> str:
@@ -60,8 +62,14 @@ class Settings(BaseSettings):
 
     @property
     def all_buckets(self) -> list[str]:
-        """Every medallion bucket, handy for setup and health checks."""
-        return [self.bucket_raw, self.bucket_bronze, self.bucket_silver, self.bucket_gold]
+        """Every bucket the platform provisions, handy for setup + health checks."""
+        return [
+            self.bucket_raw,
+            self.bucket_bronze,
+            self.bucket_silver,
+            self.bucket_gold,
+            self.bucket_warehouse,
+        ]
 
 
 @lru_cache(maxsize=1)

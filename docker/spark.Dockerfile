@@ -19,4 +19,14 @@ ADD --chmod=644 \
     https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bundle/1.12.262/aws-java-sdk-bundle-1.12.262.jar \
     /opt/spark/jars/
 
+# ---- Phase 5: Apache Iceberg (table format) ----
+# iceberg-spark-runtime MUST match Spark's major.minor + Scala version
+# (3.5 / Scala 2.12). The Postgres JDBC driver backs the Iceberg JDBC catalog.
+ADD --chmod=644 \
+    https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.6.1/iceberg-spark-runtime-3.5_2.12-1.6.1.jar \
+    /opt/spark/jars/
+ADD --chmod=644 \
+    https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.4/postgresql-42.7.4.jar \
+    /opt/spark/jars/
+
 USER spark

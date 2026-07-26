@@ -35,6 +35,13 @@ services:
       BUCKET_BRONZE: ${BUCKET_BRONZE}
       BUCKET_SILVER: ${BUCKET_SILVER}
       BUCKET_GOLD: ${BUCKET_GOLD}
+      BUCKET_WAREHOUSE: ${BUCKET_WAREHOUSE}
+      # ---- Iceberg JDBC catalog (Phase 5): backed by the postgres service ----
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ICEBERG_CATALOG_DB: ${ICEBERG_CATALOG_DB}
       # Make the shared library importable without pip-installing it.
       PYTHONPATH: /opt/app/src
     volumes:

@@ -63,16 +63,26 @@ case "${CMD}" in
   spark)
     echo ">>> Building + starting core services AND Spark (local[*])..."
     docker compose "${SPARK_FILES[@]}" up -d --build
-    echo ">>> Ensuring medallion buckets exist..."
+    echo ">>> Ensuring medallion + warehouse buckets exist..."
     docker compose up createbuckets
+    echo ">>> Ensuring Iceberg catalog database exists (Phase 5)..."
+    # JDBC-catalog metadata lives in a dedicated DB on the source postgres.
+    # createdb is idempotent-by-guard: it errors if the DB already exists.
+    docker compose exec -T postgres sh -lc \
+      'createdb -U "$POSTGRES_USER" "${ICEBERG_CATALOG_DB:-iceberg}" 2>/dev/null \
+        && echo "  created ${ICEBERG_CATALOG_DB:-iceberg}" \
+        || echo "  ${ICEBERG_CATALOG_DB:-iceberg} already present"'
     echo ""
     echo "Platform + Spark are up."
     echo "  Spark node : container 'dp_spark' (idle; exec spark-submit into it)"
     echo "  MinIO UI   : http://localhost:${MINIO_CONSOLE_PORT:-9001}"
     echo ""
-    echo "Run the Bronze builder, e.g.:"
+    echo "Build Bronze (Phase 4):"
     echo "  docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \\"
     echo "      /opt/app/spark/jobs/build_bronze.py --ingest-date \$(date -u +%F)"
+    echo "Build Silver Iceberg tables (Phase 5):"
+    echo "  docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \\"
+    echo "      /opt/app/spark/jobs/build_silver.py --ingest-date \$(date -u +%F)"
     ;;
   down)
     echo ">>> Stopping all services (data volumes preserved)..."
