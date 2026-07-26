@@ -18,7 +18,11 @@ import os
 
 import pytest
 
-airflow = pytest.importorskip("airflow")  # skip entire module if airflow absent
+# Guard on `airflow.models` (not just `airflow`): the repo's local ./airflow
+# folder is itself importable as a namespace package, so `import airflow` can
+# succeed even when Airflow isn't installed. Importing a real submodule only
+# succeeds when the actual Airflow distribution is present.
+pytest.importorskip("airflow.models")  # skip entire module if airflow absent
 
 from airflow.models import DagBag  # noqa: E402  (import after skip guard)
 

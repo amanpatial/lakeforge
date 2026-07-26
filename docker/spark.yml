@@ -1,0 +1,53 @@
+# =============================================================================
+# Docker Compose OVERLAY: Apache Spark (Phase 4)
+# =============================================================================
+# Combine with the root file:
+#     docker compose -f docker-compose.yml -f docker/spark.yml up -d --build
+# (the ./scripts/dev-setup.sh spark command does this for you)
+#
+# Design choices for a local, teachable-but-realistic Spark:
+#   * A SINGLE container running jobs in local[*] mode (Spark parallelizes
+#     across all CPU cores in one JVM). Scaling out to a standalone/K8s cluster
+#     is a `--master` change - the job code is identical. We keep one node to
+#     avoid Celery-style operational overhead in a lab.
+#   * Custom image (docker/spark.Dockerfile) with the S3A jars baked in, so the
+#     job can read/write MinIO with no runtime dependency downloads.
+#   * The container idles (sleep infinity) so we can `docker exec` spark-submit
+#     on demand; the Spark application UI is exposed on :4040 during a run.
+#   * Reaches MinIO by its compose SERVICE NAME (minio:9000) on the shared
+#     `platform` network - not localhost.
+# =============================================================================
+
+name: data-platform
+
+services:
+  spark:
+    build:
+      context: .
+      dockerfile: docker/spark.Dockerfile
+    image: data-platform/spark:3.5.3
+    container_name: dp_spark
+    environment:
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      BUCKET_RAW: ${BUCKET_RAW}
+      BUCKET_BRONZE: ${BUCKET_BRONZE}
+      BUCKET_SILVER: ${BUCKET_SILVER}
+      BUCKET_GOLD: ${BUCKET_GOLD}
+      # Make the shared library importable without pip-installing it.
+      PYTHONPATH: /opt/app/src
+    volumes:
+      - ./spark:/opt/app/spark:ro
+      - ./src:/opt/app/src:ro
+    working_dir: /opt/app
+    # Keep the container alive so we can exec spark-submit on demand.
+    entrypoint: ["/bin/bash", "-c", "sleep infinity"]
+    ports:
+      - "4040:4040" # Spark application UI (live only while a job runs)
+    networks:
+      - platform
+
+networks:
+  platform:
+    driver: bridge

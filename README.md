@@ -110,6 +110,11 @@ python -m data_platform.ingestion.extract_raw
 
 # 7. (Phase 3) Or orchestrate the extraction with Airflow (builds + starts it)
 ./scripts/dev-setup.sh airflow
+
+# 8. (Phase 4) Build the Bronze layer with Spark (reads raw, writes Parquet)
+./scripts/dev-setup.sh spark
+docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
+    /opt/app/spark/jobs/build_bronze.py --ingest-date $(date -u +%F)
 ```
 
 Handy URLs once the stack is up:
@@ -117,6 +122,7 @@ Handy URLs once the stack is up:
 - MinIO console: <http://localhost:9001> (user/pass from `.env`)
 - PostgreSQL: `localhost:5432`
 - Airflow UI (after `dev-setup.sh airflow`): <http://localhost:8080> (admin / admin)
+- Spark application UI (while a job runs, after `dev-setup.sh spark`): <http://localhost:4040>
 
 Stop the stack (keep data): `./scripts/dev-setup.sh down`
 Wipe everything: `./scripts/dev-setup.sh reset`
@@ -152,7 +158,7 @@ Wipe everything: `./scripts/dev-setup.sh reset`
 | 1 | PostgreSQL sample data & generation | ✅ Complete |
 | 2 | MinIO object storage & raw data | ✅ Complete |
 | 3 | Airflow ETL orchestration | ✅ Complete |
-| 4 | Spark transformations & partitioning | ⬜ Planned |
+| 4 | Spark transformations & partitioning (Bronze) | ✅ Complete |
 | 5 | Apache Iceberg lakehouse | ⬜ Planned |
 | 6 | dbt business models (star schema) | ⬜ Planned |
 | 7 | Kafka streaming ingestion | ⬜ Planned |

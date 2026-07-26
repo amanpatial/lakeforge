@@ -11,5 +11,6 @@ step).
 - [Phase 1 — PostgreSQL & Sample Data](phase-01-postgresql-sample-data.md)
 - [Phase 2 — MinIO & Raw Data](phase-02-minio-raw-data.md)
 - [Phase 3 — Airflow Orchestration](phase-03-airflow-orchestration.md)
+- [Phase 4 — Spark: Building the Bronze Layer](phase-04-spark-bronze.md)
 
-Future phases (4–10) will add their lessons here as they are implemented.
+Future phases (5–10) will add their lessons here as they are implemented.

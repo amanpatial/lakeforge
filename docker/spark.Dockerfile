@@ -1,0 +1,22 @@
+# =============================================================================
+# Custom Spark image with S3A support (to read/write MinIO).
+# =============================================================================
+# The stock Spark image cannot talk to S3/MinIO out of the box - it lacks the
+# Hadoop AWS connector and the AWS SDK. We bake in matching versions:
+#   * hadoop-aws MUST match the Hadoop version Spark 3.5.x is built against (3.3.4)
+#   * aws-java-sdk-bundle MUST match that hadoop-aws release (1.12.262)
+# Mismatched versions are the #1 cause of cryptic S3A ClassNotFound errors.
+# =============================================================================
+FROM apache/spark:3.5.3
+
+USER root
+
+# ADD can fetch remote URLs at build time; --chmod makes the jars world-readable.
+ADD --chmod=644 \
+    https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/3.3.4/hadoop-aws-3.3.4.jar \
+    /opt/spark/jars/
+ADD --chmod=644 \
+    https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bundle/1.12.262/aws-java-sdk-bundle-1.12.262.jar \
+    /opt/spark/jars/
+
+USER spark

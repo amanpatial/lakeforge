@@ -8,6 +8,7 @@
 # Usage:
 #     ./scripts/dev-setup.sh            # start core (Postgres + MinIO)
 #     ./scripts/dev-setup.sh airflow    # start core + Airflow (Phase 3, builds image)
+#     ./scripts/dev-setup.sh spark      # start core + Spark (Phase 4, builds image)
 #     ./scripts/dev-setup.sh down       # stop everything (keep data)
 #     ./scripts/dev-setup.sh reset      # stop everything + delete all data volumes
 # =============================================================================
@@ -25,8 +26,11 @@ if [[ ! -f .env ]]; then
   cp .env.example .env
 fi
 
-# Airflow lives in an overlay file so the root compose stays readable.
+# Airflow / Spark live in overlay files so the root compose stays readable.
 AIRFLOW_FILES=(-f docker-compose.yml -f docker/airflow.yml)
+SPARK_FILES=(-f docker-compose.yml -f docker/spark.yml)
+# down/reset should tear down anything any command may have started.
+ALL_FILES=(-f docker-compose.yml -f docker/airflow.yml -f docker/spark.yml)
 
 CMD="${1:-up}"
 
@@ -56,17 +60,31 @@ case "${CMD}" in
     echo ""
     echo "Note: the webserver may take ~30-60s to report healthy on first boot."
     ;;
+  spark)
+    echo ">>> Building + starting core services AND Spark (local[*])..."
+    docker compose "${SPARK_FILES[@]}" up -d --build
+    echo ">>> Ensuring medallion buckets exist..."
+    docker compose up createbuckets
+    echo ""
+    echo "Platform + Spark are up."
+    echo "  Spark node : container 'dp_spark' (idle; exec spark-submit into it)"
+    echo "  MinIO UI   : http://localhost:${MINIO_CONSOLE_PORT:-9001}"
+    echo ""
+    echo "Run the Bronze builder, e.g.:"
+    echo "  docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \\"
+    echo "      /opt/app/spark/jobs/build_bronze.py --ingest-date \$(date -u +%F)"
+    ;;
   down)
     echo ">>> Stopping all services (data volumes preserved)..."
-    docker compose "${AIRFLOW_FILES[@]}" down
+    docker compose "${ALL_FILES[@]}" down
     ;;
   reset)
     echo ">>> Stopping all services and DELETING all data volumes..."
-    docker compose "${AIRFLOW_FILES[@]}" down -v
+    docker compose "${ALL_FILES[@]}" down -v
     ;;
   *)
     echo "Unknown command: ${CMD}"
-    echo "Usage: $0 [up|airflow|down|reset]"
+    echo "Usage: $0 [up|airflow|spark|down|reset]"
     exit 1
     ;;
 esac
