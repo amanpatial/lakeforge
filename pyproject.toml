@@ -31,6 +31,8 @@ dependencies = [
     "boto3>=1.34.0",
     # Deterministic sample-data generation (Phase 1 source system)
     "faker>=24.0.0",
+    # PDF generation for the unstructured file source (Phase 2)
+    "fpdf2>=2.7.0",
 ]
 
 [project.optional-dependencies]

@@ -104,6 +104,9 @@ pytest                   # everything
 
 # 5. (Phase 1) Load the e-commerce source data into PostgreSQL
 python -m data_platform.sources.seed
+
+# 6. (Phase 2) Extract sources and land them in the MinIO raw bucket
+python -m data_platform.ingestion.extract_raw
 ```
 
 Handy URLs once the stack is up:
@@ -143,7 +146,7 @@ Wipe everything: `./scripts/dev-setup.sh reset`
 | --- | --- | --- |
 | 0 | Project setup: Docker, Git, structure, docs | ✅ Complete |
 | 1 | PostgreSQL sample data & generation | ✅ Complete |
-| 2 | MinIO object storage & raw data | ⬜ Planned |
+| 2 | MinIO object storage & raw data | ✅ Complete |
 | 3 | Airflow ETL orchestration | ⬜ Planned |
 | 4 | Spark transformations & partitioning | ⬜ Planned |
 | 5 | Apache Iceberg lakehouse | ⬜ Planned |
