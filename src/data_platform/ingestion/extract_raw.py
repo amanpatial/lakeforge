@@ -32,6 +32,10 @@ from data_platform.storage.object_store import ObjectStore
 
 POSTGRES_SOURCE = "postgres_ecommerce"
 
+# Lookup so tasks can extract a single table by name (used by the Airflow DAG).
+_TABLES_BY_NAME = {t.name: t for t in ALL_TABLES}
+TABLE_NAMES = [t.name for t in ALL_TABLES]
+
 
 def raw_key(source_system: str, dataset: str, ingest_date: date, filename: str) -> str:
     """Build the partitioned object key for the raw zone."""
@@ -54,6 +58,32 @@ def rows_to_jsonl(rows: list[dict]) -> bytes:
     return ("\n".join(lines) + ("\n" if lines else "")).encode("utf-8")
 
 
+def extract_one_table(
+    table_name: str,
+    ingest_date: date,
+    store: ObjectStore | None = None,
+    bucket: str | None = None,
+    engine: Engine | None = None,
+) -> str:
+    """Extract a SINGLE table to JSONL and land it in raw. Returns the key.
+
+    This granularity lets an orchestrator (Airflow) run one task per table in
+    parallel, retry a single failed table, and show per-table status.
+    """
+    if table_name not in _TABLES_BY_NAME:
+        raise ValueError(f"Unknown table: {table_name!r}. Known: {TABLE_NAMES}")
+    table = _TABLES_BY_NAME[table_name]
+    store = store or ObjectStore()
+    bucket = bucket or get_settings().bucket_raw
+    engine = engine or get_postgres_engine()
+    with engine.connect() as conn:
+        rows = [dict(row) for row in conn.execute(select(table)).mappings().all()]
+    payload = rows_to_jsonl(rows)
+    key = raw_key(POSTGRES_SOURCE, table.name, ingest_date, f"{table.name}.jsonl")
+    store.put_bytes(bucket, key, payload, content_type="application/x-ndjson")
+    return key
+
+
 def extract_postgres_tables(
     store: ObjectStore,
     bucket: str,
@@ -62,15 +92,27 @@ def extract_postgres_tables(
 ) -> dict[str, str]:
     """Extract every ecommerce table to JSONL and land it in raw. Returns keys."""
     engine = engine or get_postgres_engine()
-    landed: dict[str, str] = {}
-    with engine.connect() as conn:
-        for table in ALL_TABLES:
-            rows = [dict(row) for row in conn.execute(select(table)).mappings().all()]
-            payload = rows_to_jsonl(rows)
-            key = raw_key(POSTGRES_SOURCE, table.name, ingest_date, f"{table.name}.jsonl")
-            store.put_bytes(bucket, key, payload, content_type="application/x-ndjson")
-            landed[table.name] = key
-    return landed
+    return {
+        name: extract_one_table(name, ingest_date, store=store, bucket=bucket, engine=engine)
+        for name in TABLE_NAMES
+    }
+
+
+def generate_and_land_files(
+    ingest_date: date,
+    output_dir: str | Path = "sample-data/generated",
+    seed: int = 42,
+    store: ObjectStore | None = None,
+    bucket: str | None = None,
+) -> dict[str, str]:
+    """Generate the file sources and land them in raw. Returns keys.
+
+    Bundled so the Airflow "files" task is a single call over tested code.
+    """
+    store = store or ObjectStore()
+    bucket = bucket or get_settings().bucket_raw
+    files = generate_all(output_dir, seed=seed)
+    return land_files(files, store, bucket, ingest_date)
 
 
 def land_files(

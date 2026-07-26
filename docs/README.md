@@ -10,5 +10,6 @@ step).
 - [Phase 0 — Project Setup](phase-00-project-setup.md)
 - [Phase 1 — PostgreSQL & Sample Data](phase-01-postgresql-sample-data.md)
 - [Phase 2 — MinIO & Raw Data](phase-02-minio-raw-data.md)
+- [Phase 3 — Airflow Orchestration](phase-03-airflow-orchestration.md)
 
-Future phases (3–10) will add their lessons here as they are implemented.
+Future phases (4–10) will add their lessons here as they are implemented.

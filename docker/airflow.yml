@@ -1,0 +1,125 @@
+# =============================================================================
+# Docker Compose OVERLAY: Apache Airflow (Phase 3)
+# =============================================================================
+# Combine with the root file:
+#     docker compose -f docker-compose.yml -f docker/airflow.yml up -d --build
+# (the ./scripts/dev-setup.sh airflow command does this for you)
+#
+# Design choices for a local, teachable-but-realistic Airflow:
+#   * LocalExecutor - runs tasks in the scheduler process. No Celery/Redis to
+#     manage, yet still real parallelism. Ideal for a single-node lab.
+#   * A DEDICATED metadata Postgres (airflow-postgres), separate from our source
+#     `postgres`. Airflow's bookkeeping must never live in a source system.
+#   * Airflow reaches our services by their compose SERVICE NAMES (postgres,
+#     minio) on the shared `platform` network - not localhost.
+# =============================================================================
+
+name: data-platform
+
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: docker/airflow.Dockerfile
+  image: data-platform/airflow:2.10.5
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-postgres:5432/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
+    # A static secret key so webserver + scheduler agree (local only).
+    AIRFLOW__WEBSERVER__SECRET_KEY: "local-dev-not-a-secret"
+    AIRFLOW__CORE__FERNET_KEY: ""
+    # ---- Point data_platform config at the in-network services ----
+    POSTGRES_HOST: postgres
+    POSTGRES_PORT: "5432"
+    POSTGRES_DB: ${POSTGRES_DB}
+    POSTGRES_USER: ${POSTGRES_USER}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    MINIO_ENDPOINT: minio:9000
+    MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+    MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    MINIO_REGION: ${MINIO_REGION}
+    BUCKET_RAW: ${BUCKET_RAW}
+    BUCKET_BRONZE: ${BUCKET_BRONZE}
+    BUCKET_SILVER: ${BUCKET_SILVER}
+    BUCKET_GOLD: ${BUCKET_GOLD}
+    # Make the shared library importable without pip-installing it.
+    PYTHONPATH: /opt/airflow/src
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags:ro
+    - ./src:/opt/airflow/src:ro
+    - airflow_logs:/opt/airflow/logs
+  networks:
+    - platform
+
+services:
+  # ---- Airflow's own metadata database (isolated from source systems) ----
+  airflow-postgres:
+    image: postgres:16-alpine
+    container_name: dp_airflow_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+    volumes:
+      - airflow_metadata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - platform
+
+  # ---- One-shot: run DB migrations and create the admin user ----
+  airflow-init:
+    <<: *airflow-common
+    container_name: dp_airflow_init
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate
+        airflow users create \
+          --username admin --password admin \
+          --firstname Data --lastname Platform \
+          --role Admin --email admin@example.com || true
+    restart: on-failure
+
+  airflow-webserver:
+    <<: *airflow-common
+    container_name: dp_airflow_webserver
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    command: webserver
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+
+  airflow-scheduler:
+    <<: *airflow-common
+    container_name: dp_airflow_scheduler
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+    command: scheduler
+    restart: unless-stopped
+
+volumes:
+  airflow_metadata:
+  airflow_logs:
+
+networks:
+  platform:
+    driver: bridge

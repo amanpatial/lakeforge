@@ -1,0 +1,15 @@
+# Extra Python libraries our DAGs need, ON TOP OF what the Airflow image ships.
+#
+# IMPORTANT: we deliberately do NOT install sqlalchemy or our own package here.
+#   * Airflow 2.x pins SQLAlchemy 1.4.x. Our code uses the SQLAlchemy 2.0-style
+#     API with `future=True`, which 1.4 fully supports - so we reuse Airflow's
+#     bundled SQLAlchemy instead of forcing an incompatible upgrade.
+#   * The `data_platform` package is made importable via a volume mount + the
+#     PYTHONPATH env var (see docker/airflow.yml), NOT `pip install`, so its
+#     pinned dependencies never fight Airflow's constraints.
+boto3>=1.34.0
+faker>=24.0.0
+fpdf2>=2.7.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+python-dotenv>=1.0.0

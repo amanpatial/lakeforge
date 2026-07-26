@@ -6,9 +6,10 @@
 # command". Every manual step is a chance to get the environment wrong.
 #
 # Usage:
-#     ./scripts/dev-setup.sh          # start services + wait for health
-#     ./scripts/dev-setup.sh down     # stop services (keep data)
-#     ./scripts/dev-setup.sh reset    # stop services + delete all data volumes
+#     ./scripts/dev-setup.sh            # start core (Postgres + MinIO)
+#     ./scripts/dev-setup.sh airflow    # start core + Airflow (Phase 3, builds image)
+#     ./scripts/dev-setup.sh down       # stop everything (keep data)
+#     ./scripts/dev-setup.sh reset      # stop everything + delete all data volumes
 # =============================================================================
 
 set -euo pipefail
@@ -23,6 +24,9 @@ if [[ ! -f .env ]]; then
   echo "No .env found - creating one from .env.example"
   cp .env.example .env
 fi
+
+# Airflow lives in an overlay file so the root compose stays readable.
+AIRFLOW_FILES=(-f docker-compose.yml -f docker/airflow.yml)
 
 CMD="${1:-up}"
 
@@ -39,17 +43,30 @@ case "${CMD}" in
     echo "  MinIO S3 : http://localhost:${MINIO_API_PORT:-9000}"
     echo "  MinIO UI : http://localhost:${MINIO_CONSOLE_PORT:-9001}  (user: ${MINIO_ROOT_USER:-minioadmin})"
     ;;
+  airflow)
+    echo ">>> Building + starting core services AND Airflow (LocalExecutor)..."
+    docker compose "${AIRFLOW_FILES[@]}" up -d --build
+    echo ">>> Ensuring medallion buckets exist..."
+    docker compose up createbuckets
+    echo ""
+    echo "Platform + Airflow are up."
+    echo "  Airflow UI : http://localhost:8080  (user: admin / pass: admin)"
+    echo "  MinIO UI   : http://localhost:${MINIO_CONSOLE_PORT:-9001}"
+    echo "  Postgres   : localhost:${POSTGRES_PORT:-5432}"
+    echo ""
+    echo "Note: the webserver may take ~30-60s to report healthy on first boot."
+    ;;
   down)
-    echo ">>> Stopping services (data volumes preserved)..."
-    docker compose down
+    echo ">>> Stopping all services (data volumes preserved)..."
+    docker compose "${AIRFLOW_FILES[@]}" down
     ;;
   reset)
-    echo ">>> Stopping services and DELETING all data volumes..."
-    docker compose down -v
+    echo ">>> Stopping all services and DELETING all data volumes..."
+    docker compose "${AIRFLOW_FILES[@]}" down -v
     ;;
   *)
     echo "Unknown command: ${CMD}"
-    echo "Usage: $0 [up|down|reset]"
+    echo "Usage: $0 [up|airflow|down|reset]"
     exit 1
     ;;
 esac
