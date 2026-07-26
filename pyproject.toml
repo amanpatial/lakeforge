@@ -62,6 +62,12 @@ dashboard = [
     "pandas>=2.0.0",
     "requests>=2.31.0",
 ]
+# AI layer (Phase 10): local embeddings (fastembed = ONNX, no torch) + Qdrant
+# vector DB for semantic search / RAG. Lightweight, fully local.
+ai = [
+    "fastembed>=0.3.0",
+    "qdrant-client>=1.9.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

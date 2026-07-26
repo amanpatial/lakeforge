@@ -73,3 +73,25 @@ class ClickstreamEvent(BaseModel):
     product_id: int | None = None
     url: str | None = None
     device: str | None = None
+
+
+# ---- AI / RAG (Phase 10) --------------------------------------------------- #
+class SearchHit(BaseModel):
+    score: float
+    title: str | None = None
+    text: str | None = None
+    source: str | None = None
+    doc_type: str | None = None
+
+
+class RagAnswer(BaseModel):
+    question: str
+    answer: str
+    generator: str
+    sources: list[str]
+    contexts: list[SearchHit]
+
+
+class IndexResult(BaseModel):
+    collection: str
+    documents_indexed: int

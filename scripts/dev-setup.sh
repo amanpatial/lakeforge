@@ -13,6 +13,7 @@
 #     ./scripts/dev-setup.sh kafka      # start core + Spark + Kafka (Phase 7, builds image)
 #     ./scripts/dev-setup.sh api        # start core + FastAPI serving layer (Phase 8)
 #     ./scripts/dev-setup.sh dashboard  # start core + API + Streamlit dashboard (Phase 9)
+#     ./scripts/dev-setup.sh ai         # start core + API + Qdrant + build index (Phase 10)
 #     ./scripts/dev-setup.sh down       # stop everything (keep data)
 #     ./scripts/dev-setup.sh reset      # stop everything + delete all data volumes
 # =============================================================================
@@ -41,8 +42,10 @@ KAFKA_FILES=(-f docker-compose.yml -f docker/spark.yml -f docker/kafka.yml)
 API_FILES=(-f docker-compose.yml -f docker/api.yml)
 # Dashboard: the Streamlit UI consumes the API, so it layers on the api overlay.
 DASHBOARD_FILES=(-f docker-compose.yml -f docker/api.yml -f docker/dashboard.yml)
+# AI: the RAG endpoints live in the API; Qdrant is the vector store.
+AI_FILES=(-f docker-compose.yml -f docker/api.yml -f docker/ai.yml)
 # down/reset should tear down anything any command may have started.
-ALL_FILES=(-f docker-compose.yml -f docker/airflow.yml -f docker/spark.yml -f docker/dbt.yml -f docker/kafka.yml -f docker/api.yml -f docker/dashboard.yml)
+ALL_FILES=(-f docker-compose.yml -f docker/airflow.yml -f docker/spark.yml -f docker/dbt.yml -f docker/kafka.yml -f docker/api.yml -f docker/dashboard.yml -f docker/ai.yml)
 
 CMD="${1:-up}"
 
@@ -167,6 +170,21 @@ case "${CMD}" in
     echo "  Dashboard : http://localhost:8501"
     echo "  API       : http://localhost:8000  (Swagger: /docs)"
     ;;
+  ai)
+    echo ">>> Building + starting core, the API (with AI deps), and Qdrant..."
+    docker compose "${AI_FILES[@]}" up -d --build
+    echo ">>> Ensuring medallion + warehouse buckets exist..."
+    docker compose up createbuckets
+    echo ""
+    echo ">>> Building the vector index (Gold products + curated knowledge)..."
+    echo "    (first run downloads the embedding model; this can take a minute)"
+    docker exec dp_api python -m data_platform.ai.indexer || \
+      echo "    Index build skipped/failed - run it after Gold exists: docker exec dp_api python -m data_platform.ai.indexer"
+    echo ""
+    echo "Platform + API + Qdrant are up."
+    echo "  API      : http://localhost:8000  (try /ai/ask?q=what is the return policy)"
+    echo "  Qdrant UI: http://localhost:6333/dashboard"
+    ;;
   down)
     echo ">>> Stopping all services (data volumes preserved)..."
     docker compose "${ALL_FILES[@]}" down
@@ -177,7 +195,7 @@ case "${CMD}" in
     ;;
   *)
     echo "Unknown command: ${CMD}"
-    echo "Usage: $0 [up|airflow|spark|dbt|kafka|api|dashboard|down|reset]"
+    echo "Usage: $0 [up|airflow|spark|dbt|kafka|api|dashboard|ai|down|reset]"
     exit 1
     ;;
 esac

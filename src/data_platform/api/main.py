@@ -17,8 +17,11 @@ from data_platform.api.schemas import (
     Customer,
     FunnelStep,
     Health,
+    IndexResult,
     Order,
     Product,
+    RagAnswer,
+    SearchHit,
     TopProduct,
 )
 
@@ -180,3 +183,48 @@ def recent_clickstream(limit: int = Query(20, ge=1, le=200)) -> list[Clickstream
         {"events": events},
     )
     return [ClickstreamEvent(**r) for r in rows]
+
+
+# --------------------------------------------------------------------------- #
+# AI / RAG (Phase 10): semantic search + retrieval-augmented answers           #
+# --------------------------------------------------------------------------- #
+@app.post("/ai/index", response_model=IndexResult, tags=["ai"])
+def build_index() -> IndexResult:
+    """(Re)build the vector index from the lakehouse + curated knowledge base."""
+    from data_platform.ai import rag
+
+    try:
+        count = rag.index_corpus(recreate=True)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=503, detail=f"indexing failed: {exc}") from exc
+    return IndexResult(collection=rag.COLLECTION, documents_indexed=count)
+
+
+@app.get("/ai/search", response_model=list[SearchHit], tags=["ai"])
+def ai_search(
+    q: str = Query(..., min_length=2, description="Natural-language query"),
+    top_k: int = Query(5, ge=1, le=25),
+) -> list[SearchHit]:
+    """Semantic search over the knowledge base (nearest-neighbour in Qdrant)."""
+    from data_platform.ai import rag
+
+    try:
+        hits = rag.search(q, top_k=top_k)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=503, detail=f"search unavailable: {exc}") from exc
+    return [SearchHit(**h) for h in hits]
+
+
+@app.get("/ai/ask", response_model=RagAnswer, tags=["ai"])
+def ai_ask(
+    q: str = Query(..., min_length=2, description="Natural-language question"),
+    top_k: int = Query(4, ge=1, le=10),
+) -> RagAnswer:
+    """RAG: retrieve grounded context, then synthesize an answer."""
+    from data_platform.ai import rag
+
+    try:
+        result = rag.ask(q, top_k=top_k)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=503, detail=f"ask unavailable: {exc}") from exc
+    return RagAnswer(**result)

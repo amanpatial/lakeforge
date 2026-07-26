@@ -35,9 +35,16 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
       MINIO_REGION: ${MINIO_REGION}
+      # ---- AI / RAG (Phase 10) ----
+      # Qdrant is only present when the ai overlay is included; the RAG endpoints
+      # degrade gracefully if it's unreachable.
+      QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+      # Persisted embedding-model cache so fastembed doesn't re-download on restart.
+      FASTEMBED_CACHE_PATH: /opt/app/.cache/fastembed
     # Live-reload during development: source is mounted and uvicorn watches it.
     volumes:
       - ./src:/opt/app/src:ro
+      - fastembed_cache:/opt/app/.cache
     command:
       - uvicorn
       - data_platform.api.main:app
@@ -50,6 +57,9 @@ services:
       - "8000:8000"
     networks:
       - platform
+
+volumes:
+  fastembed_cache:
 
 networks:
   platform:

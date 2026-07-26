@@ -13,7 +13,10 @@ WORKDIR /opt/app
 COPY pyproject.toml README.md ./
 COPY src ./src
 
-RUN pip install --no-cache-dir -e ".[api]"
+# The API also hosts the Phase 10 RAG endpoints, so it carries the `ai` extra
+# (fastembed for local embeddings + qdrant-client). fastembed is ONNX-based
+# (no torch), keeping the image reasonable.
+RUN pip install --no-cache-dir -e ".[api,ai]"
 
 EXPOSE 8000
 

@@ -17,5 +17,9 @@ step).
 - [Phase 7 — Apache Kafka: Streaming Ingestion](phase-07-kafka-streaming.md)
 - [Phase 8 — FastAPI: the Serving Layer](phase-08-fastapi-serving.md)
 - [Phase 9 — Analytics Dashboard](phase-09-dashboard.md)
+- [Phase 10 — AI: Embeddings, Qdrant, RAG](phase-10-rag-ai.md)
 
-Future phase (10) will add its lesson here as it is implemented.
+**Operations:**
+
+- [RUNBOOK — recreate the full platform](RUNBOOK.md)
+- [Advanced roadmap (planning only)](ADVANCED-ROADMAP.md)

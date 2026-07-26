@@ -38,7 +38,7 @@ Everything runs **locally via Docker Compose**. No cloud services.
 | Streaming | Apache Kafka | Phase 7 |
 | API | FastAPI | Phase 8 |
 | Analytics | Dashboards | Phase 9 |
-| AI | LlamaIndex + Qdrant + OpenAI (RAG) | Phase 10 |
+| AI | fastembed + Qdrant + RAG (local) | Phase 10 |
 | Containerization | Docker + Docker Compose | Phase 0 |
 | Testing | pytest | Phase 0 |
 
@@ -137,7 +137,15 @@ curl http://localhost:8000/analytics/revenue-by-category    # or open http://loc
 # 13. (Phase 9) Explore the data visually in a dashboard
 ./scripts/dev-setup.sh dashboard
 open http://localhost:8501
+
+# 14. (Phase 10) Semantic search + RAG over products and knowledge base
+./scripts/dev-setup.sh ai
+curl "http://localhost:8000/ai/ask?q=what%20is%20the%20return%20policy"
+open http://localhost:6333/dashboard    # Qdrant vector DB UI
 ```
+
+**Full recreate guide:** [`docs/RUNBOOK.md`](docs/RUNBOOK.md)
+**Advanced topics (planning only):** [`docs/ADVANCED-ROADMAP.md`](docs/ADVANCED-ROADMAP.md)
 
 Handy URLs once the stack is up:
 
@@ -149,6 +157,7 @@ Handy URLs once the stack is up:
 - Kafka broker (after `dev-setup.sh kafka`): `localhost:9092` (host) / `kafka:29092` (internal)
 - Data API + Swagger UI (after `dev-setup.sh api`): <http://localhost:8000> / <http://localhost:8000/docs>
 - Analytics dashboard (after `dev-setup.sh dashboard`): <http://localhost:8501>
+- Qdrant dashboard (after `dev-setup.sh ai`): <http://localhost:6333/dashboard>
 
 Stop the stack (keep data): `./scripts/dev-setup.sh down`
 Wipe everything: `./scripts/dev-setup.sh reset`
@@ -190,7 +199,10 @@ Wipe everything: `./scripts/dev-setup.sh reset`
 | 7 | Apache Kafka streaming ingestion | ✅ Complete |
 | 8 | FastAPI serving layer (analytics API) | ✅ Complete |
 | 9 | Analytics dashboard (Streamlit) | ✅ Complete |
-| 10 | AI: embeddings, Qdrant, RAG | ⬜ Planned |
+| 10 | AI: embeddings, Qdrant, RAG | ✅ Complete |
 
 Each phase lesson lives in [`docs/`](docs/). Start with
 [`docs/phase-00-project-setup.md`](docs/phase-00-project-setup.md).
+
+For end-to-end recreation see [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
+For advanced/production topics see [`docs/ADVANCED-ROADMAP.md`](docs/ADVANCED-ROADMAP.md).
