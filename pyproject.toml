@@ -47,6 +47,14 @@ dev = [
 streaming = [
     "kafka-python>=2.0.2",
 ]
+# API serving layer (Phase 8): FastAPI + PyIceberg + DuckDB read the lakehouse
+# directly (no Spark at query time).
+api = [
+    "fastapi>=0.110.0",
+    "uvicorn[standard]>=0.29.0",
+    "pyiceberg[pyarrow,sql-postgres]>=0.7.0",
+    "duckdb>=0.10.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

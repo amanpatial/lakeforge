@@ -70,6 +70,14 @@ class Settings(BaseSettings):
         return f"http://{self.minio_endpoint}"
 
     @property
+    def iceberg_catalog_uri(self) -> str:
+        """SQLAlchemy URI for the Iceberg JDBC catalog DB (used by PyIceberg)."""
+        return (
+            f"postgresql+psycopg2://{self.postgres_user}:{self.postgres_password}"
+            f"@{self.postgres_host}:{self.postgres_port}/{self.iceberg_catalog_db}"
+        )
+
+    @property
     def all_buckets(self) -> list[str]:
         """Every bucket the platform provisions, handy for setup + health checks."""
         return [

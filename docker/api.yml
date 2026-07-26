@@ -1,0 +1,56 @@
+# =============================================================================
+# Docker Compose OVERLAY: FastAPI serving layer (Phase 8)
+# =============================================================================
+# Combine with the root file (the API only needs Postgres + MinIO at runtime):
+#   docker compose -f docker-compose.yml -f docker/api.yml up -d --build
+# (the ./scripts/dev-setup.sh api command does this for you)
+#
+# The API reads the Iceberg catalog (postgres) + data files (minio) DIRECTLY via
+# PyIceberg - it does NOT depend on Spark/Thrift being up. It reaches both by
+# their compose service names on the shared `platform` network.
+# =============================================================================
+
+name: data-platform
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    image: data-platform/api:1.x
+    container_name: dp_api
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    environment:
+      # Reach the catalog DB + object store by service name (internal network).
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      ICEBERG_CATALOG_DB: ${ICEBERG_CATALOG_DB}
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_REGION: ${MINIO_REGION}
+    # Live-reload during development: source is mounted and uvicorn watches it.
+    volumes:
+      - ./src:/opt/app/src:ro
+    command:
+      - uvicorn
+      - data_platform.api.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+    ports:
+      - "8000:8000"
+    networks:
+      - platform
+
+networks:
+  platform:
+    driver: bridge

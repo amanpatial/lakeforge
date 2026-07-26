@@ -129,6 +129,10 @@ docker exec dp_dbt dbt build
 python -m data_platform.streaming.producer --count 2000        # host venv: pip install -e ".[dev,streaming]"
 docker exec dp_spark /opt/spark/bin/spark-submit --master 'local[*]' \
     /opt/app/spark/jobs/stream_clickstream_bronze.py
+
+# 12. (Phase 8) Serve the Gold marts + streaming Bronze via a REST API
+./scripts/dev-setup.sh api
+curl http://localhost:8000/analytics/revenue-by-category    # or open http://localhost:8000/docs
 ```
 
 Handy URLs once the stack is up:
@@ -139,6 +143,7 @@ Handy URLs once the stack is up:
 - Spark application UI (while a job runs, after `dev-setup.sh spark`): <http://localhost:4040>
 - Spark Thrift Server / HiveServer2 (after `dev-setup.sh dbt`): `localhost:10000`
 - Kafka broker (after `dev-setup.sh kafka`): `localhost:9092` (host) / `kafka:29092` (internal)
+- Data API + Swagger UI (after `dev-setup.sh api`): <http://localhost:8000> / <http://localhost:8000/docs>
 
 Stop the stack (keep data): `./scripts/dev-setup.sh down`
 Wipe everything: `./scripts/dev-setup.sh reset`
@@ -178,7 +183,7 @@ Wipe everything: `./scripts/dev-setup.sh reset`
 | 5 | Apache Iceberg lakehouse (Silver) | ✅ Complete |
 | 6 | dbt business models (Gold star schema) | ✅ Complete |
 | 7 | Apache Kafka streaming ingestion | ✅ Complete |
-| 8 | FastAPI search & analytics API | ⬜ Planned |
+| 8 | FastAPI serving layer (analytics API) | ✅ Complete |
 | 9 | Analytics dashboards | ⬜ Planned |
 | 10 | AI: embeddings, Qdrant, RAG | ⬜ Planned |
 

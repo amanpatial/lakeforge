@@ -11,6 +11,7 @@
 #     ./scripts/dev-setup.sh spark      # start core + Spark (Phase 4, builds image)
 #     ./scripts/dev-setup.sh dbt        # start core + Spark + Thrift Server + dbt (Phase 6)
 #     ./scripts/dev-setup.sh kafka      # start core + Spark + Kafka (Phase 7, builds image)
+#     ./scripts/dev-setup.sh api        # start core + FastAPI serving layer (Phase 8)
 #     ./scripts/dev-setup.sh down       # stop everything (keep data)
 #     ./scripts/dev-setup.sh reset      # stop everything + delete all data volumes
 # =============================================================================
@@ -35,8 +36,10 @@ SPARK_FILES=(-f docker-compose.yml -f docker/spark.yml)
 DBT_FILES=(-f docker-compose.yml -f docker/spark.yml -f docker/dbt.yml)
 # Kafka: broker + Spark (the streaming consumer runs in the spark container).
 KAFKA_FILES=(-f docker-compose.yml -f docker/spark.yml -f docker/kafka.yml)
+# API: only needs core (reads Iceberg directly via PyIceberg, no Spark).
+API_FILES=(-f docker-compose.yml -f docker/api.yml)
 # down/reset should tear down anything any command may have started.
-ALL_FILES=(-f docker-compose.yml -f docker/airflow.yml -f docker/spark.yml -f docker/dbt.yml -f docker/kafka.yml)
+ALL_FILES=(-f docker-compose.yml -f docker/airflow.yml -f docker/spark.yml -f docker/dbt.yml -f docker/kafka.yml -f docker/api.yml)
 
 CMD="${1:-up}"
 
@@ -137,6 +140,20 @@ case "${CMD}" in
     echo ""
     echo "Note: the broker can take ~20-30s to report healthy on first boot."
     ;;
+  api)
+    echo ">>> Building + starting core AND the FastAPI serving layer..."
+    docker compose "${API_FILES[@]}" up -d --build
+    echo ">>> Ensuring medallion + warehouse buckets exist..."
+    docker compose up createbuckets
+    echo ""
+    echo "Platform + API are up."
+    echo "  API       : http://localhost:8000"
+    echo "  Swagger UI: http://localhost:8000/docs"
+    echo ""
+    echo "The API serves the Gold marts (and streaming Bronze). Build them first:"
+    echo "  Phase 6:  ./scripts/dev-setup.sh dbt && docker exec dp_dbt dbt build"
+    echo "  Phase 7:  ./scripts/dev-setup.sh kafka  (+ produce + stream)"
+    ;;
   down)
     echo ">>> Stopping all services (data volumes preserved)..."
     docker compose "${ALL_FILES[@]}" down
@@ -147,7 +164,7 @@ case "${CMD}" in
     ;;
   *)
     echo "Unknown command: ${CMD}"
-    echo "Usage: $0 [up|airflow|spark|dbt|kafka|down|reset]"
+    echo "Usage: $0 [up|airflow|spark|dbt|kafka|api|down|reset]"
     exit 1
     ;;
 esac

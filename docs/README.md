@@ -15,5 +15,6 @@ step).
 - [Phase 5 — Apache Iceberg: the Silver Lakehouse Layer](phase-05-iceberg-silver.md)
 - [Phase 6 — dbt Core: the Gold Star Schema](phase-06-dbt-gold.md)
 - [Phase 7 — Apache Kafka: Streaming Ingestion](phase-07-kafka-streaming.md)
+- [Phase 8 — FastAPI: the Serving Layer](phase-08-fastapi-serving.md)
 
-Future phases (8–10) will add their lessons here as they are implemented.
+Future phases (9–10) will add their lessons here as they are implemented.
