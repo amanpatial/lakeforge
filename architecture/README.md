@@ -7,6 +7,7 @@ version control alongside the code.
 ## Contents
 
 - [Phase 0 diagram](phase-00-diagram.md) — foundational services (Postgres, MinIO).
+- [Phase 1 diagram](phase-01-diagram.md) — e-commerce source system + ER model.
 
 Each phase extends the architecture; new diagrams are added here as
 `phase-NN-diagram.md`.

@@ -20,7 +20,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from sqlalchemy.engine import Engine
 
 
-def get_postgres_engine(settings: Settings | None = None) -> "Engine":
+def get_postgres_engine(settings: Settings | None = None) -> Engine:
     """Create a SQLAlchemy engine for PostgreSQL.
 
     `pool_pre_ping=True` transparently checks a connection is alive before use,
@@ -31,7 +31,7 @@ def get_postgres_engine(settings: Settings | None = None) -> "Engine":
     return create_engine(settings.postgres_dsn, pool_pre_ping=True, future=True)
 
 
-def get_s3_client(settings: Settings | None = None) -> "S3Client":
+def get_s3_client(settings: Settings | None = None) -> S3Client:
     """Create a boto3 S3 client pointed at MinIO.
 
     MinIO speaks the S3 API, so the SAME boto3 code works against AWS S3 later.

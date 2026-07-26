@@ -101,6 +101,9 @@ pip install -e ".[dev]"
 pytest -m unit          # fast, no services required
 pytest -m integration   # requires the stack from step 2
 pytest                   # everything
+
+# 5. (Phase 1) Load the e-commerce source data into PostgreSQL
+python -m data_platform.sources.seed
 ```
 
 Handy URLs once the stack is up:
@@ -139,7 +142,7 @@ Wipe everything: `./scripts/dev-setup.sh reset`
 | Phase | Topic | Status |
 | --- | --- | --- |
 | 0 | Project setup: Docker, Git, structure, docs | ✅ Complete |
-| 1 | PostgreSQL sample data & generation | ⬜ Planned |
+| 1 | PostgreSQL sample data & generation | ✅ Complete |
 | 2 | MinIO object storage & raw data | ⬜ Planned |
 | 3 | Airflow ETL orchestration | ⬜ Planned |
 | 4 | Spark transformations & partitioning | ⬜ Planned |
